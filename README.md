@@ -10,8 +10,14 @@ A Claude Skill that decrypts and parses XZZ (`.pcb`) boardview files directly in
 
 ## Installation
 
-### Option 1: Claude Web & iPad App (1-Click ZIP Upload)
-1. Download **`boardviewer.zip`** from this repository.
+### Option 1: Claude Web & iPad App (ZIP Upload)
+1. Clone or download this repository, then zip the **`boardviewer/`** folder so the
+   archive contains `boardviewer/SKILL.md` at its root:
+   ```bash
+   git clone https://github.com/Wachenanggo/xzzpcb-parser-skill
+   cd xzzpcb-parser-skill
+   zip -r boardviewer.zip boardviewer
+   ```
 2. Open [claude.ai](https://claude.ai) and ensure **Code execution and file creation** is enabled under **Settings → Capabilities**.
 3. Go to **Customize → Skills** (or **Plugins → Skills**), click **+ → Upload a skill**, and select `boardviewer.zip`.
 
@@ -19,7 +25,7 @@ A Claude Skill that decrypts and parses XZZ (`.pcb`) boardview files directly in
 Clone this repository and copy the `boardviewer/` folder into your personal or project skills directory:
 ```bash
 git clone https://github.com/Wachenanggo/xzzpcb-parser-skill
-cp -r xzzpcb-boardviewer-skill/boardviewer ~/.claude/skills/
+cp -r xzzpcb-parser-skill/boardviewer ~/.claude/skills/
 ```
 
 ## How to Use
