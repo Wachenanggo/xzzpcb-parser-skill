@@ -23,8 +23,11 @@ node parse_pcb.js /path/to/uploaded.pcb parsed.pcb.json
 the net-name map and OpenBoardData metadata, writing structured JSON to
 `parsed.pcb.json` (omit the second argument to stream the JSON to stdout; all
 progress chatter goes to stderr). Load that JSON and work from it. It contains:
-   - `main_data_block` — board geometry: segments, arcs, vias, pads and parts
-     with their X/Y coordinates and layer indices (Top / Bottom).
+   - `main_data_block` — board geometry: segments, arcs and vias carry copper
+     layer indices; parts and pads carry X/Y coordinates (in raw file units)
+     and rotation. Note: the part blocks do **not** carry an explicit
+     Top/Bottom side flag, so per-component board side is not reliably
+     recoverable from this data (see Step 2).
    - `net_index_map` — net index → human-readable net name (e.g. `PP1V8`,
      `SPKRAMP_R_OUTP`), so you can report real rail names instead of `#42`.
    - `obdata.parts` — component designators (e.g. U1000, C201, R405, J3001),
@@ -37,6 +40,10 @@ Notes:
   rather than guessing.
 - Reference diode readings are only present when the original boardview stored
   them; many boards have none. Don't fabricate values when a pin lacks one.
+- Numeric diode readings are normalized to volts, as the board tool displays
+  them (a raw stored value over 10 is divided by 1000, so `336` becomes
+  `0.336`); `OL` and `NA` are passed through. They are reference values — advise
+  the user to compare against a known-good board before trusting an absolute.
 
 ## Step 2: Diagnose First (Text Summary)
 Always provide a clear, structured repair analysis in text **before** generating any visual artifact:
@@ -45,13 +52,17 @@ Always provide a clear, structured repair analysis in text **before** generating
   2. Protection diodes / TVS (`D...`, `DZ...`)
   3. Power/interface ICs (`U...`)
   4. Connectors and test points (`J...`, `TP...`)
-  Include each component's board side (Top/Bottom) and X/Y coordinates.
+  Include each component's X/Y coordinates. These coordinates are in raw
+  boardview units, not millimetres. Do **not** state a Top/Bottom board side:
+  the parsed data does not include a reliable per-part side flag, so report
+  side only if the user supplies it or it is clear from the designator scheme.
 - **Open Line (OL) / Abnormal Diode Reading:** Compare the user's measured reading against the `.pcb` file's stored reference diode reading for that pin. Trace series components (resistors, inductors, EMI filters) along the line to pinpoint likely open circuits.
 - **Rail & Signal Tracing:** When asked about an IC or connector, list all connected nets, pin numbers, and reference diode values in a clean table.
 
 ## Step 3: Lightweight Interactive Board Map (Artifact)
 After answering the diagnostic question, generate a clean, fast-rendering single-file HTML/SVG Artifact showing:
-- The board outline with a Top/Bottom layer toggle.
+- The board outline with a copper-layer toggle (layers come from the
+  segment/arc/via geometry; there is no per-part Top/Bottom side).
 - Highlighted pads and traces for **only** the target net and suspect components (keep the SVG lightweight so it renders smoothly on mobile and iPad devices).
 - Tap/click inspection showing the component name, pin number, net name, and reference diode reading.
 
