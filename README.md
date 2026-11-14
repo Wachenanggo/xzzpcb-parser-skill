@@ -18,7 +18,7 @@ A Claude Skill that decrypts and parses XZZ (`.pcb`) boardview files directly in
 ### Option 2: Claude Code (CLI)
 Clone this repository and copy the `boardviewer/` folder into your personal or project skills directory:
 ```bash
-git clone https://github.com
+git clone https://github.com/Wachenanggo/xzzpcb-parser-skill
 cp -r xzzpcb-boardviewer-skill/boardviewer ~/.claude/skills/
 ```
 
