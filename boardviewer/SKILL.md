@@ -66,9 +66,29 @@ After answering the diagnostic question, generate a clean, fast-rendering single
 - Highlighted pads and traces for **only** the target net and suspect components (keep the SVG lightweight so it renders smoothly on mobile and iPad devices).
 - Tap/click inspection showing the component name, pin number, net name, and reference diode reading.
 
+**Match the bundled viewer's style.** The focused map should look and behave
+like the project's XZZPCB viewer (`scripts/render_layers.html` /
+`render_layers.css`, hosted at https://slimeinacloak.github.io/XZZPCB-ImHex/),
+so technicians see one consistent visual language. Reuse these conventions from
+`render_layers.css`:
+- Dark board canvas (`#001023`); draw the board edge (layer 28) in `--outline`
+  `#d0d2cd`, silkscreen in `--silkscreen` `#f2eda1`.
+- Copper layers use the viewer's palette (`--layer-0` `#C83434`, `--layer-1`
+  `#7FC87F`, `--layer-2` `#ce7d2c`, `--layer-3` `#4fcbcb`, … through
+  `--layer-11`), assigned in the order populated layers appear.
+- Floating, semi-transparent control and info panels (dark `rgba(20–40,…,0.9)`
+  rounded boxes, white text, `'Segoe UI', Tahoma, sans-serif`), like the
+  viewer's `#controls` / `#info` / `#browser`.
+- Drag to pan, wheel/pinch to zoom, click a pad to inspect — the same gestures
+  the viewer uses.
+The quickest way to stay on-style is to start from `render_layers.css` and the
+viewer's markup rather than inventing new styling.
+
 For a full interactive board (all layers, pan/zoom, part/net browser) rather than
-a focused highlight, the bundled viewer `scripts/render_layers.html` renders the
-whole board client-side — it loads the same parsers plus CryptoJS and accepts
-either a raw `.pcb` file or the `parsed.pcb.json` from Step 1. Use it as a
-full-board fallback; prefer the lightweight focused artifact above for answering
-a specific diagnostic question on mobile/iPad.
+a focused highlight, use the bundled viewer `scripts/render_layers.html`
+directly — it is the same viewer hosted at
+https://slimeinacloak.github.io/XZZPCB-ImHex/. It renders the whole board
+client-side, loading the same parsers plus CryptoJS, and accepts either a raw
+`.pcb` file or the `parsed.pcb.json` from Step 1. Use it as the full-board view;
+prefer the lightweight focused artifact above (in the same style) for answering a
+specific diagnostic question on mobile/iPad.
