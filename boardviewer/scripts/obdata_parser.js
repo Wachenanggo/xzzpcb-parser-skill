@@ -376,6 +376,42 @@ const ObdataParser = {
   },
 
   // --- Orchestrator: never throws, always returns a usable result -----------
+  // Normalise a single stored diode reading to the volt-like form the board
+  // tool displays, matching obdata.py's pull_diode_readings():
+  //   - a pure-digit reading > 10 is scaled by 1000 to a 3-decimal volt drop
+  //     (e.g. "336" -> "0.336"), since the board stores the reading without a
+  //     decimal point;
+  //   - a pure-digit reading <= 10 is rendered as a float (e.g. "3" -> "3.0");
+  //   - the special tokens OL / NA are upper-cased;
+  //   - anything else is left as-is.
+  // Technicians compare these against a multimeter (which reads in volts), so
+  // the raw undivided value would be misleading.
+  normalizeDiodeReading(value) {
+    if (value === null || value === undefined) return value;
+    const s = String(value).trim();
+    if (/^\d+$/.test(s)) {
+      const n = parseFloat(s);
+      return n > 10 ? (n / 1000).toFixed(3) : `${n}`.includes(".") ? `${n}` : `${n}.0`;
+    }
+    if (s.toLowerCase() === "ol" || s.toLowerCase() === "na") return s.toUpperCase();
+    return s;
+  },
+
+  // Apply normalizeDiodeReading to every pin's diode_reading in place.
+  normalizeDiodeReadings(obdata) {
+    if (!obdata || !obdata.parts) return obdata;
+    for (const part of Object.values(obdata.parts)) {
+      const pins = part && part.pins;
+      if (!pins) continue;
+      for (const pin of Object.values(pins)) {
+        if (pin && pin.diode_reading !== undefined && pin.diode_reading !== null) {
+          pin.diode_reading = this.normalizeDiodeReading(pin.diode_reading);
+        }
+      }
+    }
+    return obdata;
+  },
+
   build(dataView, blocks) {
     let netIndexMap = {};
     try {
@@ -400,6 +436,7 @@ const ObdataParser = {
       }
     }
 
+    this.normalizeDiodeReadings(obdata);
     return { net_index_map: netIndexMap, obdata };
   },
 };
