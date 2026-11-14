@@ -397,15 +397,33 @@ const ObdataParser = {
     return s;
   },
 
-  // Apply normalizeDiodeReading to every pin's diode_reading in place.
-  normalizeDiodeReadings(obdata) {
+  // Normalise a stored voltage to the unitless dot-decimal the board tool
+  // shows, matching obdata.py's normalize_voltage(): comma decimals become
+  // dots, the "NvNN" notation (e.g. "0v70") becomes "0.70", and a trailing
+  // volt unit ("1.2V") is stripped.
+  normalizeVoltage(value) {
+    if (value === null || value === undefined) return value;
+    let s = String(value).trim().replace(/,/g, ".");
+    const m = s.match(/^(\d+)[vV](\d+)$/);
+    if (m) return `${m[1]}.${m[2]}`;
+    if (/[Vv]$/.test(s)) s = s.slice(0, -1);
+    return s;
+  },
+
+  // Apply the volt normalizations to every pin's diode_reading and voltage,
+  // in place, so both render_layers.html and parse_pcb.js emit canonical values.
+  normalizeReadings(obdata) {
     if (!obdata || !obdata.parts) return obdata;
     for (const part of Object.values(obdata.parts)) {
       const pins = part && part.pins;
       if (!pins) continue;
       for (const pin of Object.values(pins)) {
-        if (pin && pin.diode_reading !== undefined && pin.diode_reading !== null) {
+        if (!pin) continue;
+        if (pin.diode_reading !== undefined && pin.diode_reading !== null) {
           pin.diode_reading = this.normalizeDiodeReading(pin.diode_reading);
+        }
+        if (pin.voltage !== undefined && pin.voltage !== null) {
+          pin.voltage = this.normalizeVoltage(pin.voltage);
         }
       }
     }
@@ -436,7 +454,7 @@ const ObdataParser = {
       }
     }
 
-    this.normalizeDiodeReadings(obdata);
+    this.normalizeReadings(obdata);
     return { net_index_map: netIndexMap, obdata };
   },
 };
