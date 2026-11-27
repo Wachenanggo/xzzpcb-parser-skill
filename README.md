@@ -1,78 +1,191 @@
-# Boardviewer Skill for Claude (`boardviewer`)
+# Boardviewer — portable XZZ PCB parser and AI-agent skill
 
-A Claude Skill that decrypts and parses XZZ (`.pcb`) boardview files directly inside Claude to help technicians trace power rails, compare diode readings, and locate short-to-ground components.
+A board-repair analysis skill and parser for **XZZ `.pcb` boardview files**.
+It decrypts and parses supported files into structured component, pin, net,
+coordinate, and source-provided reference-reading data. The output can be used
+to trace rails, inspect connectivity, compare diode readings, and investigate
+short-to-ground or open-line faults.
+
+The workflow is packaged as Markdown instructions plus JavaScript tooling. It
+was originally designed for Claude Skills, but the parser and instructions can
+also be used by **OpenAI-based agents, Codex, ChatGPT agent workflows, and
+other AI tools** that can access repository files and run Node.js. Compatibility
+depends on the host's file access, execution, and artifact capabilities; this
+repository does not require a Claude-only API.
 
 ## Features
-- **XZZ (`.pcb`) Decryption & Parsing:** Extracts component coordinates, pinouts, netlists, and reference diode values.
-- **Short-to-Ground Isolation:** Automatically groups connected components by failure priority (capacitors first, followed by diodes, ICs, and connectors) with Top/Bottom board locations.
-- **Diode Mode Comparison:** Compares your multimeter readings against stored boardview diode values and traces series filters or resistors.
-- **Mobile & iPad Friendly:** Generates lightweight, zoomed-in SVG board highlights that render smoothly on the Claude iPad app.
+
+- **XZZ `.pcb` parsing:** decrypts supported XZZ boardview files and extracts
+  component designators, pins, net names, and board geometry.
+- **Net and pin tracing:** lists the nets connected to a component or connector.
+- **Reference readings:** reports voltage and diode readings only when stored
+  in the source boardview.
+- **Short/open-line investigation:** helps enumerate components on a suspect
+  net and trace series elements.
+- **Board visualization:** includes a browser-based full-board viewer and a
+  workflow for focused net/component highlights.
+
+## Compatibility with AI agents
+
+### OpenAI / ChatGPT / Codex
+
+- **Codex or another coding agent with repository access:** inspect
+  `boardviewer/SKILL.md`, install the Node dependency, and run
+  `boardviewer/scripts/parse_pcb.js` against the supplied file.
+- **ChatGPT with GitHub access:** ask the agent to inspect this repository and
+  follow `boardviewer/SKILL.md`. A GitHub connection allows repository
+  inspection; it does not automatically install the skill or provide a
+  JavaScript runtime.
+- **ChatGPT with uploaded files:** provide the `.pcb` file and the skill
+  instructions. Parsing requires an available Node.js execution environment.
+  If code execution is unavailable, the agent must say so and should not claim
+  to have parsed the binary file.
+
+### Other AI agents
+
+Any agent can follow the workflow if it can read Markdown, access the input
+file, and run Node.js. For visual output it also needs a browser or an artifact
+environment capable of serving local HTML/JavaScript. Use the host's own
+documented skill format if one exists; otherwise provide `SKILL.md` as task
+instructions and run the parser separately.
 
 ## How it works
-XZZ `.pcb` files are obfuscated: the file is scrambled with a simple XOR pass
-(every byte flipped against a one-byte key) and the component blocks are then
-encrypted with DES (an older block cipher). The parsing engine in this repo is
-written in **JavaScript**, not Python — it undoes the XOR, runs the DES
-decryption (using the `crypto-js` library), and reads the decrypted blocks into
-structured data: component designators, pins, net names and stored reference
-diode readings.
 
-There are two ways to run that engine:
-- **Headless (what the skill uses):** `scripts/parse_pcb.js` runs under Node.js
-  in Claude's code-execution sandbox and turns a `.pcb` into JSON.
-- **Browser viewer:** `scripts/render_layers.html` opens a `.pcb` (or the JSON)
-  and draws the full board with a layer toggle and a part/net browser.
+Supported XZZ files contain obfuscated/encrypted data. The JavaScript parser
+performs the XOR de-obfuscation and DES decryption, using the `crypto-js`
+dependency, then extracts the structured board information.
+
+There are two main paths:
+
+1. **Headless parser:** `scripts/parse_pcb.js` converts a source `.pcb` file
+   into JSON for programmatic analysis.
+2. **Browser viewer:** `scripts/render_layers.html` loads a boardview or parsed
+   JSON and displays board geometry, copper layers, parts, and nets.
 
 ## Requirements
-- **Node.js** (for the headless parser) — Claude's code-execution sandbox has this.
-- **`crypto-js`** — the DES library, installed on first run with
-  `npm install crypto-js`. The skill does this for you.
 
-## Installation
+- Node.js (tested workflow uses a Node.js runtime).
+- npm.
+- `crypto-js` (declared in `scripts/package.json`).
+- For the browser viewer: a modern browser with JavaScript enabled.
 
-### Option 1: Claude Web & iPad App (ZIP Upload)
-1. Clone or download this repository, then zip the **`boardviewer/`** folder so the
-   archive contains `boardviewer/SKILL.md` at its root:
-   ```bash
-   git clone https://github.com/Wachenanggo/xzzpcb-parser-skill
-   cd xzzpcb-parser-skill
-   zip -r boardviewer.zip boardviewer
-   ```
-2. Open [claude.ai](https://claude.ai) and ensure **Code execution and file creation** is enabled under **Settings → Capabilities**.
-3. Go to **Customize → Skills** (or **Plugins → Skills**), click **+ → Upload a skill**, and select `boardviewer.zip`.
+## Quick start
 
-### Option 2: Claude Code (CLI)
-Clone this repository and copy the `boardviewer/` folder into your personal or project skills directory:
+From the repository root:
+
 ```bash
 git clone https://github.com/Wachenanggo/xzzpcb-parser-skill
+cd xzzpcb-parser-skill/boardviewer/scripts
+npm install
+node parse_pcb.js /path/to/board.pcb /path/to/parsed.pcb.json
+```
+
+The parser writes structured JSON to the output path. If the second argument
+is omitted, it streams JSON to standard output; progress messages are written
+to standard error.
+
+The JSON includes:
+
+- `main_data_block`: board geometry such as segments, arcs, vias, parts, pads,
+  coordinates, and rotation.
+- `net_index_map`: mapping from net indices to human-readable net names.
+- `obdata.parts`: component designators and pin-level net assignments, with
+  diode/voltage readings when available.
+
+### Open the browser viewer
+
+Open `boardviewer/scripts/render_layers.html` in a modern browser and load a
+supported `.pcb` file or the generated `parsed.pcb.json`. Depending on browser
+security settings, local-file loading may require serving the folder through a
+local HTTP server.
+
+## Diagnostic workflow for an AI agent
+
+1. Parse the supplied file and confirm the parser reports a nonzero number of
+   parts and nets.
+2. If parsing fails or returns zero parts/nets, report an unsupported,
+   corrupt, or unrecognized variant. Do not guess the board contents.
+3. Identify the target net, component, connector, or measured pin.
+4. Enumerate connected components and pin numbers from the parsed JSON.
+5. Compare user measurements with source-provided readings, when available.
+6. Trace series components (resistors, inductors, ferrites, filters) where the
+   connectivity data supports the path.
+7. Present a text diagnosis first. Generate a focused board visualization only
+   when the host can create and return a usable HTML/SVG artifact.
+
+## Diagnostic and data-integrity rules
+
+- **No fabricated readings:** diode/voltage values are present only when stored
+  in the original boardview. Never fill missing values with typical values.
+- **Reference values are not guarantees:** compare readings with a known-good
+  board and the correct measurement conditions.
+- **No reliable component-side flag:** parsed part data does not provide a
+  dependable Top/Bottom side for each component. Do not claim a side unless
+  supplied by the user or confirmed independently.
+- **Coordinates are raw boardview units:** do not label them millimetres unless
+  a verified scale conversion is available.
+- **Connectivity is not causation:** sharing a net does not prove which part
+  caused a fault or the direction of signal flow.
+- **Prioritization is heuristic:** capacitors, protection devices, ICs, and
+  connectors can be listed as investigation candidates, not declared faulty
+  solely from their presence on a net.
+- **Protect source data:** treat uploaded board files as diagnostic inputs and
+  do not modify the original file.
+
+## Using with Circuit Sequencer
+
+This parser is the input stage for
+[the Circuit Sequencer skill](https://github.com/Wachenanggo/circuit-sequencer-skill-).
+The typical pipeline is:
+
+```text
+XZZ .pcb → boardviewer parser → parsed.pcb.json
+                                ↓
+                    circuit-sequencer
+                                ↓
+       working sequence + checklist + verified diagram
+```
+
+## Installation as a skill
+
+### Claude Skills / Claude Code
+
+For Claude Code:
+
+```bash
+git clone https://github.com/Wachenanggo/xzzpcb-parser-skill
+mkdir -p ~/.claude/skills
 cp -r xzzpcb-parser-skill/boardviewer ~/.claude/skills/
 ```
 
-## How to Use
-1. Start a new chat in Claude (Web, Desktop, or iPad app).
-2. Attach your **`.pcb`** boardview file.
-3. Ask a diagnostic question—or type `/boardviewer`—such as:
-   - *"PPVDD_MAIN is shorted to ground (0.002V). List all connected capacitors on the top and bottom layers."*
-   - *"Pin 4 of J3001 reads OL. Compare it to the boardview diode value and trace any series components."*
-   - *"List all power rails connected to U2700 with their reference diode values."*
+For Claude's web app, follow the current Claude Skills upload instructions and
+upload a ZIP containing the top-level `boardviewer/` directory.
 
-## Repository contents
-```
+### OpenAI and other hosts
+
+Use the host's documented custom-skill, agent-instruction, or repository
+context feature. If it has no skill installer, provide `boardviewer/SKILL.md`
+to the agent and run the parser using a Node.js environment. GitHub repository
+connection alone does not execute the parser or install files on the host.
+
+## Repository layout
+
+```text
 boardviewer/
-├── SKILL.md                     # the skill: diagnostic workflow Claude follows
+├── SKILL.md
 └── scripts/
-    ├── parse_pcb.js             # headless entry-point: .pcb -> structured JSON (Node)
-    ├── raw_parser.js            # XOR de-obfuscation + DES decryption, top-level parse
-    ├── part_data_parser.js      # decodes the part/pad/pin blocks
-    ├── obdata_parser.js         # adds net names + diode/voltage readings
-    ├── render_layers.html       # browser board viewer (loads the three parsers)
-    ├── render_layers.css        # viewer styling
-    ├── render_layers.js         # viewer rendering + interaction
-    └── package.json             # declares the crypto-js dependency
+    ├── parse_pcb.js
+    ├── raw_parser.js
+    ├── part_data_parser.js
+    ├── obdata_parser.js
+    ├── render_layers.html
+    ├── render_layers.css
+    ├── render_layers.js
+    └── package.json
 ```
-Note: the parsing logic is JavaScript. Earlier instructions referred to Python
-scripts (`XZZPCB_Decrypt.py`, `obdata.py`) from the upstream project — those are
-not part of this skill and are not needed.
 
 ## Credits
-The decryption and binary parsing logic is a port of the open-source reverse engineering work in [slimeinacloak/XZZPCB-ImHex](https://github.com/slimeinacloak/XZZPCB-ImHex) (with contributions from Paul Daniels, Muerto, and Sean Johnson).
+
+The decryption and binary parsing approach is based on the open-source
+reverse-engineering work in
+[slimeinacloak/XZZPCB-ImHex](https://github.com/slimeinacloak/XZZPCB-ImHex).
