@@ -57,16 +57,17 @@ function detect(bytes) {
   const text = headText(bytes, 2048);
 
   // --- BV2 text boardview: starts with "#Layout#". ---
-  if (/^[ \t\r\n]*#Layout#(?:\r\n|\r|\n|$)/.test(text)) return { id: "bv2", name: "BV2 text boardview", supported: false, note: "text CSV boardview — roadmap; opens in TRACE." };
+  if (/^[ \t\r\n]*#Layout#(?:\r\n|\r|\n|$)/.test(text)) return { id: "bv2", name: "BV2 text boardview", supported: true };
 
   // --- OpenBoardView BRD family. ---
   if (bytes[0] === 0x23 && bytes[1] === 0xe2 && bytes[2] === 0x63 && bytes[3] === 0x28)
-    return { id: "brd", name: "Landrex/TestLink BRD (encoded)", supported: false, note: "encoded boardview — roadmap; opens in TRACE." };
-  if (/^\s*str_length\s*:/.test(text)) return { id: "brd", name: "Landrex/TestLink BRD", supported: false, note: "boardview — roadmap; opens in TRACE." };
-  if (/^\s*BRDOUT\b/.test(text) || find(bytes, "BRDOUT:", 256) >= 0) return { id: "brd2", name: "TOPTEST BRD2", supported: false, note: "boardview — roadmap; opens in TRACE." };
+    return { id: "brd", name: "Landrex/TestLink BRD (encoded)", supported: true };
+  if (/^\s*str_length\s*:/.test(text)) return { id: "brd", name: "Landrex/TestLink BRD", supported: true };
+  if (/^\s*BRDOUT\b/.test(text) || find(bytes, "BRDOUT:", 256) >= 0) return { id: "brd", name: "TOPTEST BRD2", supported: true };
 
   // --- Honhan BDV / ASC companion dialects. ---
-  if (find(bytes, "<<BDV Format", 256) >= 0 || find(bytes, "BDVFile", 256) >= 0) return { id: "bdv", name: "Honhan BDV", supported: false, note: "boardview — roadmap; opens in TRACE." };
+  if (find(bytes, "<<BDV Format", 256) >= 0 || find(bytes, "BDVFile", 256) >= 0 || find(bytes, "<<pins.asc>>", 65536) >= 0 || find(bytes, "dd:1.3?,r?-=bb", 256) >= 0)
+    return { id: "bdv", name: "Honhan BDV", supported: true };
 
   // --- EDA layouts. ---
   if (/^\s*\(kicad_pcb\b/.test(text)) return { id: "kicad", name: "KiCad PCB", supported: false, note: "EDA layout — roadmap; opens in TRACE." };

@@ -6,9 +6,12 @@
 
 const xzz = require("./xzz.js");
 const bvr = require("./bvr.js");
+const brd = require("./brd.js");
+const bv2 = require("./bv2.js");
+const bdv = require("./bdv.js");
 
 // id (from detect.js) -> adapter { id, name, parse(bytes) -> Board }
-const ADAPTERS = { xzz, bvr };
+const ADAPTERS = { xzz, bvr, brd, bv2, bdv };
 
 function adapterFor(id) {
   return ADAPTERS[id] || null;
