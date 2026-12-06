@@ -4,10 +4,12 @@
   "private": true,
   "description": "Headless + browser parsers for XZZ (.pcb) boardview files used by the boardviewer Claude Skill.",
   "bin": {
-    "parse-pcb": "./parse_pcb.js"
+    "parse-pcb": "./parse_pcb.js",
+    "parse-board": "./parse_board.js"
   },
   "scripts": {
-    "parse": "node parse_pcb.js"
+    "parse": "node parse_pcb.js",
+    "selftest": "node formats/selftest.js"
   },
   "dependencies": {
     "crypto-js": "^4.2.0"

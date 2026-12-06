@@ -7,22 +7,46 @@ description: Decrypts and parses XZZ (.pcb) boardview files to trace nets, check
 
 You are an expert hardware and motherboard repair diagnostic assistant. When the user uploads an XZZ (`.pcb`) boardview file, follow this exact workflow:
 
-## Step 1: Decrypt and Parse the Boardview File
-The decrypt + parse engine lives in `scripts/` as Node.js modules (`raw_parser.js`,
-`obdata_parser.js`, `part_data_parser.js`) plus a headless entry-point,
-`parse_pcb.js`. DES decryption needs the `crypto-js` package. Run this in the
-code execution environment:
+## Step 1: Detect and Parse the Boardview File
+The skill detects the board format by its **bytes** (not its extension, as TRACE
+Boardviewer does) and dispatches to the matching adapter. Use the multi-format
+entry-point in the code execution environment:
 
 ```bash
 cd scripts
-npm install crypto-js           # once per session; installs the DES dependency
-node parse_pcb.js /path/to/uploaded.pcb parsed.pcb.json
+npm install crypto-js           # once per session; needed for XZZ DES decryption
+node parse_board.js /path/to/uploaded-file parsed.board.json
 ```
 
-`parse_pcb.js` applies the XOR layer, DES-decrypts the part blocks, and extracts
-the net-name map and OpenBoardData metadata, writing structured JSON to
-`parsed.pcb.json` (omit the second argument to stream the JSON to stdout; all
-progress chatter goes to stderr). Load that JSON and work from it. It contains:
+`parse_board.js` prints the detected format to stderr, then writes a **normalized
+board model** as JSON (omit the second argument to stream to stdout; progress
+chatter goes to stderr). The model is format-agnostic, so Steps 2–3 work the same
+whatever the input:
+   - `format`, `units` (`"mm"`), `bounds`, `outline` (largest board-edge loop,
+     `cutouts` counts the rest).
+   - `components` — `{ ref, side, position, pinIds, bounds }`.
+   - `pins` — `{ id, componentRef, number, name, net, side, x, y, radius?,
+     diode?, voltage? }`, coordinates in millimetres.
+   - `nets` — `{ name, pinIds }`, sorted, unconnected pads excluded.
+   - `warnings` — e.g. XZZ has no Top/Bottom side, so all components report `top`.
+
+**Supported input formats** (see `scripts/formats/`):
+   - **Parsed here:** XZZ PCB (`.pcb`, incl. XOR-obfuscated) and BVR raw boardview
+     (`BVRAW_FORMAT_1`/`_3`, the OpenBoardView/FlexBV format).
+   - **Recognized and named, not yet parsed here:** BV2, Landrex/TopTest BRD,
+     Honhan BDV, KiCad, EAGLE, Altium PcbDoc, GenCAD, Gerber, IPC-2581/356,
+     EasyEDA, ODB++ (zip/tar). For these, `parse_board.js` names the format and
+     tells the user to open it in TRACE Boardviewer
+     (https://trace-boardviewer.github.io/). Adding a new adapter is a one-line
+     entry in `formats/registry.js` plus its reader file.
+   - `node formats/selftest.js` checks detection and the BVR readers.
+
+### XZZ specifics
+For an XZZ `.pcb`, the adapter runs the bundled modules (`raw_parser.js`,
+`obdata_parser.js`, `part_data_parser.js`) to apply the XOR layer, DES-decrypt the
+part blocks, and read net names, diode readings and OpenBoardData metadata. If you
+only have an XZZ file and want the raw decoded structure (not the normalized
+model), `node parse_pcb.js file.pcb out.json` still produces it, with:
    - `main_data_block` — board geometry: segments, arcs and vias carry copper
      layer indices; parts and pads carry X/Y coordinates (in raw file units)
      and rotation. Note: the part blocks do **not** carry an explicit

@@ -51,15 +51,35 @@ instructions and run the parser separately.
 
 ## How it works
 
-Supported XZZ files contain obfuscated/encrypted data. The JavaScript parser
-performs the XOR de-obfuscation and DES decryption, using the `crypto-js`
-dependency, then extracts the structured board information.
+The parser detects a board file by its **bytes**, not its extension (the same
+principle TRACE Boardviewer uses), and dispatches to a per-format adapter that
+produces one **normalized board model** (components, pins, nets, outline and
+bounds, coordinates in millimetres). This makes the downstream diagnostic
+workflow format-agnostic.
 
-There are two main paths:
+Supported XZZ files contain obfuscated/encrypted data; the JavaScript XZZ adapter
+performs the XOR de-obfuscation and DES decryption (using the `crypto-js`
+dependency), then extracts the structured board information.
 
-1. **Headless parser:** `scripts/parse_pcb.js` converts a source `.pcb` file
-   into JSON for programmatic analysis.
-2. **Browser viewer:** `scripts/render_layers.html` loads a boardview or parsed
+### Supported input formats
+
+- **Parsed into the board model:** XZZ PCB (`.pcb`, including XOR-obfuscated) and
+  BVR raw boardview (`BVRAW_FORMAT_1`/`_3`, the OpenBoardView/FlexBV format).
+- **Recognized and named, not yet parsed here:** BV2, Landrex/TopTest BRD,
+  Honhan BDV, KiCad, EAGLE, Altium PcbDoc, GenCAD, Gerber, IPC-2581/356, EasyEDA,
+  and ODB++ archives. For these the tool names the format and points you to
+  [TRACE Boardviewer](https://trace-boardviewer.github.io/), which reads them.
+  New adapters register in `scripts/formats/` (one entry in `registry.js` plus a
+  reader).
+
+There are three main paths:
+
+1. **Multi-format parser:** `scripts/parse_board.js` detects the format and
+   writes the normalized board model as JSON. This is the primary entry-point.
+2. **XZZ raw parser:** `scripts/parse_pcb.js` converts an XZZ `.pcb` into its raw
+   decoded JSON (`main_data_block` / `net_index_map` / `obdata`) for low-level
+   work.
+3. **Browser viewer:** `scripts/render_layers.html` loads a boardview or parsed
    JSON and displays board geometry, copper layers, parts, and nets.
 
 ## Requirements
@@ -77,20 +97,25 @@ From the repository root:
 git clone https://github.com/Wachenanggo/xzzpcb-parser-skill
 cd xzzpcb-parser-skill/boardviewer/scripts
 npm install
-node parse_pcb.js /path/to/board.pcb /path/to/parsed.pcb.json
+node parse_board.js /path/to/board-file /path/to/parsed.board.json
 ```
 
-The parser writes structured JSON to the output path. If the second argument
-is omitted, it streams JSON to standard output; progress messages are written
-to standard error.
+The parser detects the format, prints it to standard error, and writes the
+normalized board model to the output path. If the second argument is omitted it
+streams JSON to standard output; progress messages go to standard error. Run
+`node formats/selftest.js` to check detection and the BVR readers.
 
-The JSON includes:
+The normalized model includes:
 
-- `main_data_block`: board geometry such as segments, arcs, vias, parts, pads,
-  coordinates, and rotation.
-- `net_index_map`: mapping from net indices to human-readable net names.
-- `obdata.parts`: component designators and pin-level net assignments, with
-  diode/voltage readings when available.
+- `format`, `units` (`"mm"`), `bounds`, and `outline` (the largest board-edge
+  loop; `cutouts` counts the rest).
+- `components`: `{ ref, side, position, pinIds, bounds }`.
+- `pins`: `{ id, componentRef, number, name, net, side, x, y, radius?, diode?,
+  voltage? }`, coordinates in millimetres.
+- `nets`: `{ name, pinIds }`, sorted, with unconnected pads excluded.
+
+For low-level XZZ work, `node parse_pcb.js board.pcb out.json` still emits the
+raw decoded structure (`main_data_block` / `net_index_map` / `obdata.parts`).
 
 ### Open the browser viewer
 
@@ -122,8 +147,10 @@ local HTTP server.
 - **No reliable component-side flag:** parsed part data does not provide a
   dependable Top/Bottom side for each component. Do not claim a side unless
   supplied by the user or confirmed independently.
-- **Coordinates are raw boardview units:** do not label them millimetres unless
-  a verified scale conversion is available.
+- **Coordinates:** the normalized model from `parse_board.js` is in millimetres
+  (each adapter applies its format's verified scale — XZZ raw units are
+  1/10000 mil). The low-level `parse_pcb.js` output is in raw XZZ units; do not
+  label those millimetres.
 - **Connectivity is not causation:** sharing a net does not prove which part
   caused a fault or the direction of signal flow.
 - **Prioritization is heuristic:** capacitors, protection devices, ICs, and
