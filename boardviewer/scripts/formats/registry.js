@@ -1,0 +1,17 @@
+/* formats/registry.js
+ * Maps a detected format id to the adapter that parses it. Adding a format is a
+ * one-line entry here plus its adapter file — the TRACE-style adapter model.
+ */
+"use strict";
+
+const xzz = require("./xzz.js");
+const bvr = require("./bvr.js");
+
+// id (from detect.js) -> adapter { id, name, parse(bytes) -> Board }
+const ADAPTERS = { xzz, bvr };
+
+function adapterFor(id) {
+  return ADAPTERS[id] || null;
+}
+
+module.exports = { ADAPTERS, adapterFor };
