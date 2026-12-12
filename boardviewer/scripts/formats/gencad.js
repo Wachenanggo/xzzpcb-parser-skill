@@ -65,7 +65,12 @@ function sections(text) {
       return;
     }
     if (!current) fail("data outside any section.", idx + 1);
-    if (/^ATTRIBUTE(?:\s|$)/i.test(line)) return;
+    if (/^ATTRIBUTE(?:\s|$)/i.test(line)) {
+      // Keep only the part value / part number of a component; other attributes are opaque.
+      const m = current === "COMPONENTS" && /"(VALUE|PARTNUMBER)"\s+"([^"]*)"/i.exec(line);
+      if (m) map.get(current).push({ t: ["ATTR_" + m[1].toUpperCase(), m[2]], line: idx + 1 });
+      return;
+    }
     const tokens = tokenize(line, idx + 1);
     tokens[0] = tokens[0].toUpperCase();
     map.get(current).push({ t: tokens, line: idx + 1 });
@@ -170,13 +175,24 @@ function parse(bytes) {
     const t = r.t;
     if (t[0] === "COMPONENT") {
       if (!t[1]) fail("component without a reference.", r.line);
-      cur = { ref: t[1], shape: "", pos: null, side: "top", rot: 0, mirror: "0" };
+      cur = { ref: t[1], shape: "", pos: null, side: "top", rot: 0, mirror: "0", device: "", value: "", partNumber: "" };
       placements.push(cur);
     } else if (!cur) continue;
     else if (t[0] === "PLACE") cur.pos = { x: n(r, 1) * s, y: n(r, 2) * s };
     else if (t[0] === "ROTATION") cur.rot = ((n(r, 1) % 360) + 360) % 360;
     else if (t[0] === "LAYER") { const l = (t[1] || "").toUpperCase(); if (!["TOP", "BOTTOM", "ALL", "BOTH"].includes(l)) fail(`unknown component layer ${l}.`, r.line); cur.side = l === "TOP" ? "top" : l === "BOTTOM" ? "bottom" : "both"; }
     else if (t[0] === "SHAPE") { cur.shape = t[1]; cur.mirror = (t[2] || "0").toUpperCase(); }
+    else if (t[0] === "DEVICE") cur.device = t[1] || "";
+    else if (t[0] === "VALUE") cur.value = t.slice(1).join(" ");
+    else if (t[0] === "ATTR_VALUE") cur.value = cur.value || t[1];
+    else if (t[0] === "ATTR_PARTNUMBER") cur.partNumber = t[1];
+  }
+  const devices = new Map();
+  let dev = null;
+  for (const r of sec.get("DEVICES") || []) {
+    if (r.t[0] === "DEVICE") { dev = { value: "", part: "" }; devices.set(r.t[1], dev); }
+    else if (dev && r.t[0] === "VALUE") dev.value = r.t.slice(1).join(" ");
+    else if (dev && r.t[0] === "PART") dev.part = r.t.slice(1).join(" ");
   }
   if (!placements.length) fail("no components.");
 
@@ -188,7 +204,10 @@ function parse(bytes) {
     if (!def) fail(pl.shape ? `component ${pl.ref} uses shape "${pl.shape}" that is not defined.` : `component ${pl.ref} names no shape.`);
     if (seen.has(pl.ref)) continue; // identical repeated definitions are tolerated
     seen.add(pl.ref);
-    parts.push({ key: pl.ref, ref: pl.ref, side: pl.side, position: pl.pos });
+    const d = devices.get(pl.device);
+    const value = pl.value || (d && (d.value || d.part)) || "";
+    const partNumber = pl.partNumber || (d && d.part) || (pl.device && pl.device !== "*" ? pl.device : "");
+    parts.push({ key: pl.ref, ref: pl.ref, side: pl.side, position: pl.pos, ...(value ? { value } : {}), ...(partNumber ? { partNumber } : {}) });
     def.pins.forEach((term, i) => {
       const inShape = transform({ x: 0, y: 0 }, term.rot, term.mirror, term.pos);
       const p = transform(inShape, pl.rot, pl.mirror, pl.pos);

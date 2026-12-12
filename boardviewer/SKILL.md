@@ -117,3 +117,31 @@ client-side, loading the same parsers plus CryptoJS, and accepts either a raw
 `.pcb` file or the `parsed.pcb.json` from Step 1. Use it as the full-board view;
 prefer the lightweight focused artifact above (in the same style) for answering a
 specific diagnostic question on mobile/iPad.
+
+## Step 4: Working Sequence (Charging)
+When the user asks for a charging sequence (or "how does it charge", "no charge"),
+run `node scripts/sequence_charging.js <board file or board.json> [--adapter 19]`.
+It finds the charger IC by part value (profile: TI BQ24780S) and walks the nets
+from its pins, following 0-ohm jumpers, to build two things:
+
+1. **The sequence** — one step per stage (adapter in, ACDET, charger power,
+   ACOK to EC, input switches, always-on rails, SMBus, buck charge, battery
+   only). **Every step states its expected voltage**, tagged by where it came
+   from: `[calc]` from resistor dividers on the board, `[chip]` from the
+   charger datasheet (REGN 6 V, ACDET 2.4 V threshold, ILIM gain 20),
+   `[name]` from the rail name (+3VPCU = 3.3 V) or the adapter rating.
+2. **What to measure** — a separate checklist: point, probe location (a
+   capacitor pin on the net where possible), expected value, and what to
+   suspect if it is wrong.
+
+Rules for presenting it:
+- Keep the sequence and the measurement checklist as **separate sections**;
+  never merge the measurements into the sequence steps.
+- Show the voltage on every step, including in any block diagram you draw
+  (one line per box: title, parts, expected voltage).
+- Say that the values are calculated from the board file and not measured on a
+  working board. Boards without part values (or with an unknown charger) are
+  refused with a message rather than guessed.
+- Part values come from the file (GenCAD `VALUE`/`PARTNUMBER` attributes are
+  read); formats without values cannot identify the charger yet.
+

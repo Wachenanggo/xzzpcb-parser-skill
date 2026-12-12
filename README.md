@@ -72,6 +72,16 @@ dependency), then extracts the structured board information.
   New adapters register in `scripts/formats/` (one entry in `registry.js` plus a
   reader).
 
+### Charging sequence
+
+`node boardviewer/scripts/sequence_charging.js board.cad --adapter 19.5` prints
+the charging working sequence for a board whose charger is a TI BQ24780S: each
+step with its expected voltage (worked out from the board's resistor dividers,
+the charger datasheet, or rail names), then a separate "what to measure" table
+with probe points and likely suspects. Add `--json` for machine-readable output.
+Tested on one real GenCAD board (Quanta-style laptop) and a synthetic board;
+expected values are calculated, not measured.
+
 There are three main paths:
 
 1. **Multi-format parser:** `scripts/parse_board.js` detects the format and
