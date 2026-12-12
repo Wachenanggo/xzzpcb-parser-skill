@@ -77,7 +77,8 @@ function detect(bytes) {
   if (/<\?xml/.test(text) && /<eagle\b/.test(text)) return { id: "eagle", name: "EAGLE board XML", supported: true };
   // Altium PcbDoc is an OLE compound file (D0 CF 11 E0 A1 B1 1A E1).
   if (bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0)
-    return { id: "altium", name: "Altium PcbDoc (compound file)", supported: false, note: "EDA layout — roadmap; opens in TRACE." };
+    return { id: "altium", name: "Altium PcbDoc (compound file)", supported: true };
+  if (/^(?:\uFEFF)?\s*\|(?:RECORD|HEADER)=/i.test(text)) return { id: "altium", name: "Altium ASCII PcbDoc", supported: true };
 
   // --- Interchange / fab formats. ---
   if (find(bytes, "$HEADER", 64) >= 0 && find(bytes, "GENCAD", 256) >= 0) return { id: "gencad", name: "GenCAD 1.4", supported: false, note: "fab interchange — roadmap; opens in TRACE." };

@@ -13,9 +13,10 @@ const kicad = require("./kicad.js");
 const eagle = require("./eagle.js");
 const fz = require("./fz.js");
 const cst = require("./cst.js");
+const altium = require("./altium.js");
 
 // id (from detect.js) -> adapter { id, name, parse(bytes) -> Board }
-const ADAPTERS = { xzz, bvr, brd, bv2, bdv, kicad, eagle, fz, cst };
+const ADAPTERS = { xzz, bvr, brd, bv2, bdv, kicad, eagle, fz, cst, altium };
 
 function adapterFor(id) {
   return ADAPTERS[id] || null;
