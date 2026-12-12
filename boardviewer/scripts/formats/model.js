@@ -9,7 +9,7 @@
  *
  * Board = {
  *   name, format, units: "mm",
- *   components: [{ ref, side, position:{x,y}|null, pinIds:[string], bounds }],
+ *   components: [{ ref, value?, partNumber?, side, position:{x,y}|null, pinIds:[string], bounds }],
  *   pins:       [{ id, componentRef, number, name, net, side, x, y,
  *                  radius?, diode?, voltage? }],
  *   nets:       [{ name, pinIds:[string] }],   // sorted by name, '' excluded
@@ -64,6 +64,8 @@ function buildBoard(raw) {
   (raw.parts || []).forEach((p, i) => {
     const comp = {
       ref: p.ref,
+      ...(p.value ? { value: p.value } : {}),
+      ...(p.partNumber ? { partNumber: p.partNumber } : {}),
       side: p.side || "both",
       position: p.position ? { x: p.position.x * s, y: p.position.y * s } : null,
       pinIds: [],

@@ -471,4 +471,48 @@ ok("IPC-2581 converts inches and rejects missing units", () => {
   assert.throws(() => ipc2581.parse(bytes(ipc2581Text("FURLONG"))), /units/);
 });
 
+const { buildBoard } = require("./model.js");
+const seq = require("../sequence_charging.js");
+ok("charging sequence: BQ24780S steps carry voltages, checklist is separate", () => {
+  const parts = [], pins = [];
+  const part = (ref, value, nets) => { parts.push({ key: ref, ref, value, position: { x: 0, y: 0 } }); Object.entries(nets).forEach(([n, net]) => pins.push({ part: ref, number: n, net, x: 0, y: 0 })); };
+  part("PJ2", "JACK", { 1: "VA", 2: "GND" });
+  part("PR31", "866K_1%", { 1: "VA", 2: "ACDET" });
+  part("PR211", "137K_1%", { 1: "ACDET", 2: "GND" });
+  part("PU1", "BQ24780SRUYR", { 1: "+VIN", 2: "N_ACP", 4: "ACDRV", 5: "ACIN", 6: "ACDET", 11: "MBDATA", 12: "MBCLK", 18: "BATDRV", 19: "BAT-V", 20: "CHG", 21: "ILIM", 23: "DL", 24: "REGN", 26: "DH", 27: "LX", 28: "VCC" });
+  part("PR39", "100K", { 1: "REGN", 2: "ACIN" });
+  part("PR40", "100K", { 1: "ACIN", 2: "GND" });
+  part("U37", "IT8987E", { 72: "ACIN", 110: "MBCLK", 111: "MBDATA", 26: "+3VPCU" });
+  part("PR29", "4.02K", { 1: "GATE", 2: "ACDRV" });
+  part("PQ1", "FET", { 4: "GATE", 5: "VA", 1: "N_ACP" });
+  part("PR3", "0.01_1%", { 1: "N_ACP", 2: "+VIN" });
+  part("PR204", "316K", { 1: "ILIM", 2: "+3VPCU" });
+  part("PR206", "100K", { 1: "ILIM", 2: "GND" });
+  part("PQ30", "FET", { 4: "DH", 5: "+VIN", 1: "LX" });
+  part("PQ29", "FET", { 4: "DL", 5: "LX", 1: "GND" });
+  part("PL5", "6.8uH", { 1: "LX", 2: "CHG" });
+  part("PR209", "0.01_1%", { 1: "CHG", 2: "BAT-V" });
+  part("PJ1", "BATT", { 7: "BAT-V", 3: "BD", 4: "BC" });
+  part("PR13", "100", { 1: "BD", 2: "MBDATA" });
+  part("PR12", "100", { 1: "BC", 2: "MBCLK" });
+  part("R1", "10K", { 1: "MBDATA", 2: "+3VPCU" });
+  part("R2", "10K", { 1: "MBCLK", 2: "+3VPCU" });
+  part("PQ2", "FET", { 4: "BATDRV", 5: "+VIN", 1: "CHG" });
+  part("PR16", "20", { 1: "VCC", 2: "VD" });
+  part("PD9002", "BAT54C", { 1: "BAT-V", 2: "VA", 3: "VD" });
+  part("PC9", "2.2u", { 1: "REGN", 2: "GND" });
+  const r = seq.build(buildBoard({ format: "t", parts, pins }), { adapter: 19 });
+  assert.equal(r.steps.length, 9);
+  assert.ok(r.steps.every((s) => /V|voltage/.test(s.expect)), "every step has an expected voltage");
+  assert.match(r.steps[1].expect, /2\.6 V/); // 19 x 137 / 1003 = 2.595
+  assert.match(r.steps[1].expect, /17\.6 V/);
+  assert.match(r.steps[3].expect, /ACIN = 3 V/);
+  assert.match(r.steps[7].expect, /0\.79 V → max ≈ 4\.0 A/);
+  assert.match(r.steps[6].detail, /PJ1 pin 3 via PR13/);
+  const md = seq.toMarkdown(r);
+  assert.ok(md.indexOf("## Sequence") < md.indexOf("## What to measure"));
+  assert.ok(r.checks.length >= 10);
+  assert.equal(seq.nameVolts("+3VPCU"), 3.3); assert.equal(seq.nameVolts("+1V8_AON"), 1.8); assert.equal(seq.nameVolts("+1.05V_LAN"), 1.05);
+});
+
 console.log(`\n${passed} checks passed.`);
