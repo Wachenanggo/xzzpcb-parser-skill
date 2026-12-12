@@ -82,7 +82,7 @@ function detect(bytes) {
 
   // --- Interchange / fab formats. ---
   if (find(bytes, "$HEADER", 64) >= 0 && find(bytes, "GENCAD", 256) >= 0) return { id: "gencad", name: "GenCAD 1.4", supported: true };
-  if (/<\?xml/.test(text) && /IPC-2581/.test(text)) return { id: "ipc2581", name: "IPC-2581", supported: false, note: "fab interchange — roadmap; opens in TRACE." };
+  if (/<\?xml/.test(text) && /IPC-2581/.test(text)) return { id: "ipc2581", name: "IPC-2581", supported: true };
   if (/^\s*C\b/.test(text) && find(bytes, "IPC-D-356", 256) >= 0) return { id: "ipc356", name: "IPC-D-356 test netlist", supported: true };
   if (/^(?:P|C)\s/m.test(text.slice(0, 4096)) && /^(?:317|327)/m.test(text.slice(0, 65536))) return { id: "ipc356", name: "IPC-D-356 test netlist", supported: true };
   if (/^%FS|%MOMM|%MOIN|\bG04\b/.test(text)) return { id: "gerber", name: "Gerber RS-274X", supported: false, note: "fab artwork, not a board — opens in TRACE (recognized, not imported)." };

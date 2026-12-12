@@ -12,13 +12,14 @@ const bdv = require("./bdv.js");
 const kicad = require("./kicad.js");
 const gencad = require("./gencad.js");
 const ipc356 = require("./ipc356.js");
+const ipc2581 = require("./ipc2581.js");
 const eagle = require("./eagle.js");
 const fz = require("./fz.js");
 const cst = require("./cst.js");
 const altium = require("./altium.js");
 
 // id (from detect.js) -> adapter { id, name, parse(bytes) -> Board }
-const ADAPTERS = { xzz, bvr, brd, bv2, bdv, kicad, eagle, fz, cst, altium, gencad, ipc356 };
+const ADAPTERS = { xzz, bvr, brd, bv2, bdv, kicad, eagle, fz, cst, altium, gencad, ipc356, ipc2581 };
 
 function adapterFor(id) {
   return ADAPTERS[id] || null;

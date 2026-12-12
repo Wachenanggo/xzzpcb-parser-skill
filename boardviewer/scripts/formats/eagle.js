@@ -211,4 +211,4 @@ function parse(bytes) {
   return buildBoard({ format: "EAGLE board (XML)", unitsToMm: 1, parts, pins, outlines: loops, warnings });
 }
 
-module.exports = { id: "eagle", name: "EAGLE board (XML)", parse };
+module.exports = { id: "eagle", name: "EAGLE board (XML)", parse, readXml };
