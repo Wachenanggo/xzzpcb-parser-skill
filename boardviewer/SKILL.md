@@ -34,13 +34,13 @@ whatever the input:
    - **Parsed here:** XZZ PCB (`.pcb`, incl. XOR-obfuscated), BVR raw boardview
      (`BVRAW_FORMAT_1`/`_3`, the OpenBoardView/FlexBV format), BV2 text
      (`#Layout#`/`#Nail#`/`#Pin#` CSV), Landrex/TestLink BRD (plain and encoded),
-     TOPTEST BRD2 (`BRDOUT:`), Honhan BDV (plain and encoded), KiCad PCB (`.kicad_pcb`, v5 to v9), EAGLE board XML, FZ (ASUS) / CAE (ASRock) with the published default keys, CST, and Altium PcbDoc (binary and ASCII).
-   - **Recognized and named, not yet parsed here:** GenCAD, Gerber, IPC-2581/356,
+     TOPTEST BRD2 (`BRDOUT:`), Honhan BDV (plain and encoded), KiCad PCB (`.kicad_pcb`, v5 to v9), EAGLE board XML, FZ (ASUS) / CAE (ASRock) with the published default keys, CST, Altium PcbDoc (binary and ASCII), GenCAD 1.4, and IPC-D-356 test netlists (pads and nets only, no outline).
+   - **Recognized and named, not yet parsed here:** Gerber, IPC-2581,
      EasyEDA, ODB++ (zip/tar). For these, `parse_board.js` names the format and
      tells the user to open it in TRACE Boardviewer
      (https://trace-boardviewer.github.io/). Adding a new adapter is a one-line
      entry in `formats/registry.js` plus its reader file.
-   - `node formats/selftest.js` checks detection and the BVR, BRD, BV2, BDV, KiCad, EAGLE, FZ/CAE, CST and Altium readers.
+   - `node formats/selftest.js` checks detection and the BVR, BRD, BV2, BDV, KiCad, EAGLE, FZ/CAE, CST, Altium, GenCAD and IPC-D-356 readers.
 
 ### XZZ specifics
 For an XZZ `.pcb`, the adapter runs the bundled modules (`raw_parser.js`,

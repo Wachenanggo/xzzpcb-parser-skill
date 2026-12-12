@@ -394,4 +394,53 @@ ok("Altium binary rejects a non-Altium compound file and a count mismatch", () =
   assert.throws(() => altium.parse(bad), /declares 5 records/);
 });
 
+const gencad = require("./gencad.js");
+const ipc356 = require("./ipc356.js");
+const gencadText = [
+  "$HEADER", "GENCAD 1.4", "UNITS MM", "$ENDHEADER",
+  "$BOARD", "LINE 0 0 20 0", "LINE 20 0 20 10", "LINE 20 10 0 10", "LINE 0 10 0 0", "$ENDBOARD",
+  "$PADS", "PAD P1 ROUND 0", "CIRCLE 0 0 0.4", "$ENDPADS",
+  "$PADSTACKS", "PADSTACK PS1 0", "PAD P1 TOP 0 0", "$ENDPADSTACKS",
+  "$SHAPES", "SHAPE R0603", "PIN 1 PS1 -1 0 TOP 0 0", "PIN 2 PS1 1 0 TOP 0 0", "$ENDSHAPES",
+  "$COMPONENTS", "COMPONENT R1", "PLACE 5 5", "LAYER TOP", "ROTATION 90", "SHAPE R0603 0 0", "$ENDCOMPONENTS",
+  "$SIGNALS", "SIGNAL VCC", "NODE R1 1", "SIGNAL GND", "NODE R1 2", "$ENDSIGNALS",
+].join("\n");
+ok("detect + parse GenCAD 1.4 (rotation, nets, outline)", () => {
+  const f = bytes(gencadText);
+  assert.equal(detect(f).id, "gencad"); assert.equal(detect(f).supported, true);
+  const b = gencad.parse(f);
+  expectShape(b, { comps: 1, pins: 2, nets: 2, outline: 4 });
+  const p1 = b.pins.find((p) => p.number === "1"); // (-1,0) rotated 90 deg about (5,5) -> (5,4)
+  assert.ok(Math.abs(p1.x - 5) < 1e-9 && Math.abs(p1.y - 4) < 1e-9);
+  assert.equal(p1.net, "VCC");
+  assert.ok(Math.abs(p1.radius - 0.4) < 1e-9);
+});
+ok("GenCAD rejects unknown shape and wrong version", () => {
+  assert.throws(() => gencad.parse(bytes(gencadText.replace("SHAPE R0603 0 0", "SHAPE NOPE 0 0"))), /not defined/);
+  assert.throws(() => gencad.parse(bytes(gencadText.replace("GENCAD 1.4", "GENCAD 1.3"))), /1\.4/);
+});
+const rec = (op, net, ref, pin, hole, acc, x, y, sx, sy, rot) =>
+  (op + net.padEnd(14) + "   " + ref.padEnd(6) + "-" + pin.padEnd(4) + " " + hole.padEnd(6) + acc.padEnd(3) + x.padEnd(8) + y.padEnd(8) + sx.padEnd(5) + sy.padEnd(5) + rot.padEnd(4)).replace(/\s+$/, "");
+const ipcText = [
+  "C  IPC-D-356 test", "P  JOB demo", "P  UNITS CUST 0",
+  rec("327", "VCC", "R1", "1", "", "A01", "X+010000", "Y+020000", "X0300", "Y0400", "R000"),
+  rec("327", "GND", "R1", "2", "", "A01", "X+012000", "Y+020000", "X0300", "Y0400", "R000"),
+  rec("317", "VCC", "J1", "1", "D0300P", "A00", "X+050000", "Y+020000", "X0600", "Y0000", "R000"),
+  rec("317", "VCC", "VIA", "", "D0200P", "A00", "X+030000", "Y+030000", "X0400", "Y0000", "R000"),
+  "999",
+].join("\n");
+ok("detect + parse IPC-D-356 (units, vias skipped, round vs rect pads)", () => {
+  const f = bytes(ipcText);
+  assert.equal(detect(f).id, "ipc356");
+  const b = ipc356.parse(f);
+  expectShape(b, { comps: 2, pins: 3, nets: 2, outline: 0 });
+  const r1 = b.pins.find((p) => p.componentRef === "R1" && p.number === "1");
+  assert.ok(Math.abs(r1.x - 25.4) < 1e-9 && Math.abs(r1.y - 50.8) < 1e-9); // 10000 x 0.0001 in = 1 in
+  assert.ok(Math.abs(r1.radius - 0.381) < 1e-9); // min(300,400) x 0.00254 / 2
+  assert.ok(b.warnings.some((w) => /vias were counted/.test(w)));
+});
+ok("IPC-D-356 rejects an unknown UNITS record", () => {
+  assert.throws(() => ipc356.parse(bytes(ipcText.replace("CUST 0", "WEIRD 9"))), /UNITS/);
+});
+
 console.log(`\n${passed} checks passed.`);

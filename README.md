@@ -65,8 +65,8 @@ dependency), then extracts the structured board information.
 
 - **Parsed into the board model:** XZZ PCB (`.pcb`, including XOR-obfuscated),
   BVR raw boardview (`BVRAW_FORMAT_1`/`_3`, the OpenBoardView/FlexBV format),
-  BV2 text, Landrex/TestLink BRD (plain and encoded), TOPTEST BRD2, Honhan BDV, KiCad PCB (`.kicad_pcb`), EAGLE board XML, FZ (ASUS) / CAE (ASRock) with the published default keys, CST, and Altium PcbDoc (binary and ASCII).
-- **Recognized and named, not yet parsed here:** GenCAD, Gerber, IPC-2581/356, EasyEDA,
+  BV2 text, Landrex/TestLink BRD (plain and encoded), TOPTEST BRD2, Honhan BDV, KiCad PCB (`.kicad_pcb`), EAGLE board XML, FZ (ASUS) / CAE (ASRock) with the published default keys, CST, Altium PcbDoc (binary and ASCII), GenCAD 1.4, and IPC-D-356 test netlists (pads and nets only, no outline).
+- **Recognized and named, not yet parsed here:** Gerber, IPC-2581, EasyEDA,
   and ODB++ archives. For these the tool names the format and points you to
   [TRACE Boardviewer](https://trace-boardviewer.github.io/), which reads them.
   New adapters register in `scripts/formats/` (one entry in `registry.js` plus a
