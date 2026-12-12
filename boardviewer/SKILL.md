@@ -34,13 +34,13 @@ whatever the input:
    - **Parsed here:** XZZ PCB (`.pcb`, incl. XOR-obfuscated), BVR raw boardview
      (`BVRAW_FORMAT_1`/`_3`, the OpenBoardView/FlexBV format), BV2 text
      (`#Layout#`/`#Nail#`/`#Pin#` CSV), Landrex/TestLink BRD (plain and encoded),
-     TOPTEST BRD2 (`BRDOUT:`), and Honhan BDV (plain and encoded).
-   - **Recognized and named, not yet parsed here:** Altium PcbDoc, KiCad, EAGLE, GenCAD, Gerber, IPC-2581/356,
+     TOPTEST BRD2 (`BRDOUT:`), Honhan BDV (plain and encoded), and KiCad PCB (`.kicad_pcb`, v5 to v9).
+   - **Recognized and named, not yet parsed here:** Altium PcbDoc, EAGLE, GenCAD, Gerber, IPC-2581/356,
      EasyEDA, ODB++ (zip/tar). For these, `parse_board.js` names the format and
      tells the user to open it in TRACE Boardviewer
      (https://trace-boardviewer.github.io/). Adding a new adapter is a one-line
      entry in `formats/registry.js` plus its reader file.
-   - `node formats/selftest.js` checks detection and the BVR, BRD, BV2 and BDV readers.
+   - `node formats/selftest.js` checks detection and the BVR, BRD, BV2, BDV and KiCad readers.
 
 ### XZZ specifics
 For an XZZ `.pcb`, the adapter runs the bundled modules (`raw_parser.js`,
