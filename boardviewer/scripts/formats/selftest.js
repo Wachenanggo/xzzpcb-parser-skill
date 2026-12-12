@@ -284,4 +284,114 @@ ok("detect + parse CST", () => {
   assert.ok(Math.abs(b.pins[0].x - 2.54) < 1e-9); // 100 mil -> 2.54 mm
 });
 
+
+/* ---- Altium (ASCII and binary compound file) ---- */
+const altium = require("./altium.js");
+const altiumAscii = [
+  "|HEADER=Protel for Windows - PCB 3.0 ASCII File",
+  "|RECORD=Board|KIND=Protel_Advanced_PCB|VX0=0mil|VY0=0mil|KIND0=0|VX1=2000mil|VY1=0mil|KIND1=0|VX2=2000mil|VY2=1000mil|KIND2=0|VX3=0mil|VY3=1000mil|KIND3=0",
+  "|RECORD=Net|NAME=VCC", "|RECORD=Net|NAME=GND",
+  "|RECORD=Component|SOURCEDESIGNATOR=R1|PATTERN=R0603|LAYER=TOP|X=500mil|Y=500mil|ROTATION=0",
+  "|RECORD=Component|SOURCEDESIGNATOR=C1|PATTERN=C0603|LAYER=BOTTOM|X=1500mil|Y=500mil",
+  "|RECORD=Pad|NAME=1|COMPONENT=0|NET=0|LAYER=TOP|X=450mil|Y=500mil|XSIZE=40mil|YSIZE=40mil|SHAPE=RECTANGLE",
+  "|RECORD=Pad|NAME=2|COMPONENT=0|NET=1|LAYER=TOP|X=550mil|Y=500mil|XSIZE=40mil|YSIZE=40mil|SHAPE=ROUND",
+  "|RECORD=Pad|NAME=1|COMPONENT=1|NET=0|LAYER=BOTTOM|X=1500mil|Y=500mil|XSIZE=40mil|YSIZE=40mil|SHAPE=ROUND",
+  "",
+].join("\n");
+ok("detect + parse Altium ASCII", () => {
+  assert.equal(detect(bytes(altiumAscii)).id, "altium");
+  const b = altium.parse(bytes(altiumAscii));
+  expectShape(b, { comps: 2, pins: 3, nets: 2, outline: 4 });
+  assert.equal(b.components[1].side, "bottom");
+  assert.equal(b.nets.find((n) => n.name === "VCC").pinIds.length, 2);
+  assert.ok(Math.abs(b.pins[0].x - 11.43) < 1e-9); // 450 mil -> 11.43 mm
+});
+
+/**
+ * Minimal MS-CFB v3 writer for tests. tree = { name: Buffer | { child: Buffer | {...} } }.
+ * Every stream is kept in the mini-stream (each must be under 4096 bytes), which exercises the reader's mini-FAT path.
+ */
+function buildCfb(tree) {
+  const S = 512, NIL = 0xffffffff, END = 0xfffffffe;
+  const flat = [{ name: "Root Entry", type: 5, kids: [] }];
+  const mini = [], miniFat = [];
+  const add = (node, parentIdx) => {
+    const ids = [];
+    for (const [name, v] of Object.entries(node)) {
+      const idx = flat.length;
+      if (Buffer.isBuffer(v)) {
+        const n = Math.max(1, Math.ceil(v.length / 64)), start = miniFat.length;
+        const padded = Buffer.alloc(n * 64); v.copy(padded); mini.push(padded);
+        for (let i = 0; i < n; i++) miniFat.push(i + 1 < n ? start + i + 1 : END);
+        flat.push({ name, type: 2, start: v.length ? start : END, size: v.length, kids: [] });
+      } else { flat.push({ name, type: 1, start: 0, size: 0, kids: [] }); }
+      ids.push(idx);
+      if (!Buffer.isBuffer(v)) add(v, idx);
+    }
+    // siblings form a right-leaning chain; the parent's child is the first
+    ids.forEach((id, i) => { flat[id].right = i + 1 < ids.length ? ids[i + 1] : NIL; flat[id].left = NIL; });
+    flat[parentIdx].child = ids.length ? ids[0] : NIL;
+  };
+  add(tree, 0);
+  const miniBuf = Buffer.concat(mini.length ? mini : [Buffer.alloc(64)]);
+  const pad = (b) => Buffer.concat([b, Buffer.alloc((S - (b.length % S)) % S)]);
+  const miniData = pad(miniBuf);
+  const miniFatBuf = Buffer.alloc(S, 0xff); miniFat.forEach((v, i) => miniFatBuf.writeUInt32LE(v >>> 0, i * 4));
+  const dirBufs = flat.map((e, i) => {
+    const b = Buffer.alloc(128), nb = Buffer.from(e.name + "\0", "utf16le");
+    nb.copy(b, 0); b.writeUInt16LE(nb.length, 64); b[66] = e.type; b[67] = 1;
+    b.writeUInt32LE((e.left === undefined ? NIL : e.left) >>> 0, 68); b.writeUInt32LE((e.right === undefined ? NIL : e.right) >>> 0, 72); b.writeUInt32LE((e.child === undefined ? NIL : e.child) >>> 0, 76);
+    b.writeUInt32LE(i === 0 ? 0 : (e.start || 0) >>> 0, 116); b.writeUInt32LE(i === 0 ? miniBuf.length : e.size, 120);
+    return b;
+  });
+  while (dirBufs.length % 4) { const b = Buffer.alloc(128); b.writeUInt32LE(NIL, 68); b.writeUInt32LE(NIL, 72); b.writeUInt32LE(NIL, 76); dirBufs.push(b); }
+  const dirData = pad(Buffer.concat(dirBufs));
+  const dirSectors = dirData.length / S, miniSecs = miniData.length / S;
+  // sector 0 = FAT, 1..dirSectors = directory, then the mini FAT, then the mini-stream container
+  const fat = Buffer.alloc(S, 0xff), setFat = (i, v) => fat.writeUInt32LE(v >>> 0, i * 4);
+  setFat(0, 0xfffffffd);
+  for (let i = 0; i < dirSectors; i++) setFat(1 + i, i + 1 < dirSectors ? 2 + i : END);
+  const miniFatSector = 1 + dirSectors, miniStart = miniFatSector + 1;
+  setFat(miniFatSector, END);
+  for (let i = 0; i < miniSecs; i++) setFat(miniStart + i, i + 1 < miniSecs ? miniStart + i + 1 : END);
+  dirData.writeUInt32LE(miniStart, 116);
+  const header = Buffer.alloc(S, 0);
+  Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]).copy(header, 0);
+  header.writeUInt16LE(0x3e, 24); header.writeUInt16LE(3, 26); header.writeUInt16LE(0xfffe, 28); header.writeUInt16LE(9, 30); header.writeUInt16LE(6, 32);
+  header.writeUInt32LE(1, 44); header.writeUInt32LE(1, 48); header.writeUInt32LE(4096, 56); header.writeUInt32LE(miniFatSector, 60); header.writeUInt32LE(1, 64);
+  header.writeUInt32LE(END, 68); header.writeUInt32LE(0, 72);
+  for (let i = 0; i < 109; i++) header.writeUInt32LE(i === 0 ? 0 : NIL, 76 + i * 4);
+  return new Uint8Array(Buffer.concat([header, fat, dirData, miniFatBuf, miniData]));
+}
+const blk = (b) => { const h = Buffer.alloc(4); h.writeUInt32LE(b.length); return Buffer.concat([h, b]); };
+const propBlock = (t) => blk(Buffer.concat([Buffer.from(t, "latin1"), Buffer.from([0])]));
+const padRecord = (designator, layer, net, comp, xMil, yMil) => {
+  const main = Buffer.alloc(120);
+  main[0] = layer; main.writeUInt16LE(net, 3); main.writeUInt16LE(comp, 7);
+  main.writeInt32LE(xMil * 10000, 13); main.writeInt32LE(yMil * 10000, 17);
+  main.writeInt32LE(400000, 21); main.writeInt32LE(400000, 25); main.writeInt32LE(400000, 37); main.writeInt32LE(400000, 41);
+  main[49] = 1; main[51] = 1; main[62] = 0;
+  const name = Buffer.concat([Buffer.from([designator.length]), Buffer.from(designator)]);
+  return Buffer.concat([Buffer.from([2]), blk(name), blk(Buffer.alloc(4)), blk(Buffer.alloc(4)), blk(Buffer.alloc(4)), blk(main), blk(Buffer.alloc(4))]);
+};
+const count32 = (n) => { const b = Buffer.alloc(4); b.writeUInt32LE(n); return b; };
+const altiumBin = () => buildCfb({
+  Nets6: { Data: Buffer.concat([propBlock("|NAME=VCC"), propBlock("|NAME=GND")]), Header: count32(2) },
+  Components6: { Data: propBlock("|SOURCEDESIGNATOR=R1|PATTERN=R0603|LAYER=TOP|X=500mil|Y=500mil|ROTATION=0"), Header: count32(1) },
+  Pads6: { Data: Buffer.concat([padRecord("1", 1, 0, 0, 450, 500), padRecord("2", 1, 1, 0, 550, 500)]), Header: count32(2) },
+});
+ok("detect + parse Altium binary PcbDoc (compound file)", () => {
+  const file = altiumBin();
+  assert.equal(detect(file).id, "altium");
+  const b = altium.parse(file);
+  expectShape(b, { comps: 1, pins: 2, nets: 2, outline: 0 });
+  assert.ok(Math.abs(b.pins[0].x - 11.43) < 1e-6); // 450 mil -> 11.43 mm
+  assert.equal(b.nets.find((n) => n.name === "VCC").pinIds.length, 1);
+});
+ok("Altium binary rejects a non-Altium compound file and a count mismatch", () => {
+  assert.throws(() => altium.parse(buildCfb({ Other: Buffer.from("x") })), /not an Altium PCB document/);
+  const bad = buildCfb({ Nets6: { Data: propBlock("|NAME=VCC"), Header: count32(5) }, Components6: { Data: propBlock("|SOURCEDESIGNATOR=R1|LAYER=TOP|X=0mil|Y=0mil") }, Pads6: { Data: Buffer.alloc(0) } });
+  assert.throws(() => altium.parse(bad), /declares 5 records/);
+});
+
 console.log(`\n${passed} checks passed.`);
