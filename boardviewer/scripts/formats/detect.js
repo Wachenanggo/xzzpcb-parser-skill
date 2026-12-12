@@ -69,6 +69,9 @@ function detect(bytes) {
   if (find(bytes, "<<BDV Format", 256) >= 0 || find(bytes, "BDVFile", 256) >= 0 || find(bytes, "<<pins.asc>>", 65536) >= 0 || find(bytes, "dd:1.3?,r?-=bb", 256) >= 0)
     return { id: "bdv", name: "Honhan BDV", supported: true };
 
+  // --- CST binary boardview: u16 count, 4 bytes, u16 4, "CDev". ---
+  if (bytes.length >= 12 && bytes[6] === 4 && bytes[7] === 0 && ASCII(bytes, 8, "CDev")) return { id: "cst", name: "CST boardview", supported: true };
+
   // --- EDA layouts. ---
   if (/^\s*\(kicad_pcb\b/.test(text)) return { id: "kicad", name: "KiCad PCB", supported: true };
   if (/<\?xml/.test(text) && /<eagle\b/.test(text)) return { id: "eagle", name: "EAGLE board XML", supported: true };
@@ -86,6 +89,13 @@ function detect(bytes) {
   if (bytes[0] === 0x50 && bytes[1] === 0x4b && (bytes[2] === 0x03 || bytes[2] === 0x05))
     return { id: "zip", name: "ZIP archive (EasyEDA Pro / ODB++ / boardview bundle)", supported: false, note: "archive — roadmap; opens in TRACE." };
   if (bytes[0] === 0x1f && bytes[1] === 0x8b) return { id: "gz", name: "gzip/tar archive (ODB++)", supported: false, note: "archive — roadmap; opens in TRACE." };
+
+  // --- FZ / CAE: no magic. Accept when the decoded container header is valid, or the decoded content is plain "A!". ---
+  if (/^(?:\xef\xbb\xbf)?\s*(?:A!|UNIT:)/.test(headText(bytes, 64))) return { id: "fz", name: "FZ boardview (decoded content)", supported: true };
+  try {
+    const kind = require("./fz.js").sniff(bytes);
+    if (kind) return { id: "fz", name: kind === "cae" ? "CAE (ASRock) boardview" : "FZ (ASUS) boardview", supported: true };
+  } catch { /* not FZ */ }
 
   return null;
 }

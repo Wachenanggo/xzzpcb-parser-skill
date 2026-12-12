@@ -225,4 +225,63 @@ ok("EAGLE rejects a library and a mismatched tag", () => {
   assert.throws(() => eagle.parse(bytes('<eagle><drawing><board></drawing></eagle>')), /mismatched|malformed/);
 });
 
+
+/* ---- FZ / CAE and CST ---- */
+const zlibMod = require("zlib");
+const fz = require("./fz.js");
+const cst = require("./cst.js");
+const fzContent = [
+  "UNIT:millimeters",
+  "A!REFDES!COMP_INSERTION_CODE!SYM_NAME!SYM_MIRROR!SYM_ROTATE",
+  "S!U1!0!QFN!NO!0", "S!C1!0!C0402!YES!0",
+  "A!NET_NAME!REFDES!PIN_NUMBER!PIN_NAME!PIN_X!PIN_Y!TEST_POINT!RADIUS",
+  "S!VCC!U1!1!1!10.0!20.0!!", "S!GND!U1!2!2!11.0!20.0!!", "S!VCC!C1!1!1!30.0!5.0!!",
+  "",
+].join("\n");
+const fzDesc = "PARTNO\tDESC\tQTY\tLOC\n-\t-\t-\t-\nP1\t10uF\t1\tC1\t\n";
+const u32le = (n) => { const b = Buffer.alloc(4); b.writeUInt32LE(n); return b; };
+// Real container layout: [inflatedContent][content zlib][contentZlib+8][inflatedDesc][desc zlib][descZlib+8]
+const cz = zlibMod.deflateSync(Buffer.from(fzContent)), dz = zlibMod.deflateSync(Buffer.from(fzDesc));
+const container = Buffer.concat([u32le(fzContent.length), cz, u32le(cz.length + 8), u32le(fzDesc.length), dz, u32le(dz.length + 8)]);
+ok("detect + parse FZ (default key)", () => {
+  const enc = fz.rc6Feedback(new Uint8Array(container), fz.FZ_DEFAULT_KEY, true);
+  const d = detect(enc);
+  assert.equal(d.id, "fz");
+  const b = fz.parse(enc);
+  expectShape(b, { comps: 2, pins: 3, nets: 2, outline: 0 });
+  assert.equal(b.components.find((c) => c.ref === "C1").side, "bottom");
+  assert.ok(Math.abs(b.pins[0].x - 10) < 1e-9); // millimeters unit line: 10.0 -> 10 mm
+});
+ok("parse CAE (its own key) and plain decoded content", () => {
+  const enc = fz.rc6Feedback(new Uint8Array(container), fz.CAE_DEFAULT_KEY, true);
+  assert.match(detect(enc).name, /CAE/);
+  expectShape(fz.parse(enc), { comps: 2, pins: 3, nets: 2, outline: 0 });
+  assert.equal(detect(bytes(fzContent)).id, "fz");
+  expectShape(fz.parse(bytes(fzContent)), { comps: 2, pins: 3, nets: 2, outline: 0 });
+});
+ok("FZ with an unknown key is refused", () => {
+  const rnd = new Uint8Array(200).map((_, i) => (i * 37 + 11) & 255);
+  assert.throws(() => fz.parse(rnd), /key|framing|FZ/);
+});
+
+const cstBuf = (() => {
+  const parts = ["U1", "R1"], nets = ["VCC", "GND"];
+  const out = [];
+  const i16 = (v) => { const b = Buffer.alloc(2); b.writeInt16LE(v); out.push(b); };
+  const raw = (b) => out.push(Buffer.from(b));
+  i16(parts.length); raw([0, 0, 0, 0]); i16(4); raw(Buffer.from("CDev"));
+  parts.forEach((p, i) => { raw([p.length]); raw(Buffer.from(p)); raw([0, 0, 0, 0]); raw([i === 0 ? 0x0c : 0x01]); raw([0, 0, 0, 0]); i16(i === parts.length - 1 ? nets.length : 0); });
+  nets.forEach((n) => { raw([n.length]); raw(Buffer.from(n)); });
+  raw([0, 0]); // unknown data
+  i16(3); raw([0, 0, 0, 0]); i16(4); raw(Buffer.from("CPad"));
+  [[0, 0, 100, 200], [0, 1, 150, 200], [1, 0, 400, 300]].forEach(([part, net, x, y], i) => { i16(part); i16(i); i16(net); i16(x); i16(y); i16(0); raw([0, 0, 0, 0]); });
+  return new Uint8Array(Buffer.concat(out));
+})();
+ok("detect + parse CST", () => {
+  assert.equal(detect(cstBuf).id, "cst");
+  const b = cst.parse(cstBuf);
+  expectShape(b, { comps: 2, pins: 3, nets: 2, outline: 0 });
+  assert.ok(Math.abs(b.pins[0].x - 2.54) < 1e-9); // 100 mil -> 2.54 mm
+});
+
 console.log(`\n${passed} checks passed.`);
