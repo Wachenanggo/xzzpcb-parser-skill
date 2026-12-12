@@ -70,7 +70,7 @@ function detect(bytes) {
     return { id: "bdv", name: "Honhan BDV", supported: true };
 
   // --- EDA layouts. ---
-  if (/^\s*\(kicad_pcb\b/.test(text)) return { id: "kicad", name: "KiCad PCB", supported: false, note: "EDA layout — roadmap; opens in TRACE." };
+  if (/^\s*\(kicad_pcb\b/.test(text)) return { id: "kicad", name: "KiCad PCB", supported: true };
   if (/<\?xml/.test(text) && /<eagle\b/.test(text)) return { id: "eagle", name: "EAGLE board XML", supported: false, note: "EDA layout — roadmap; opens in TRACE." };
   // Altium PcbDoc is an OLE compound file (D0 CF 11 E0 A1 B1 1A E1).
   if (bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0)

@@ -9,9 +9,10 @@ const bvr = require("./bvr.js");
 const brd = require("./brd.js");
 const bv2 = require("./bv2.js");
 const bdv = require("./bdv.js");
+const kicad = require("./kicad.js");
 
 // id (from detect.js) -> adapter { id, name, parse(bytes) -> Board }
-const ADAPTERS = { xzz, bvr, brd, bv2, bdv };
+const ADAPTERS = { xzz, bvr, brd, bv2, bdv, kicad };
 
 function adapterFor(id) {
   return ADAPTERS[id] || null;

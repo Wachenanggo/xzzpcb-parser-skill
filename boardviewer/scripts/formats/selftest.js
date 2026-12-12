@@ -18,7 +18,7 @@ const bytes = (s) => new Uint8Array(Buffer.from(s, "binary"));
 ok("detect XZZ", () => assert.equal(detect(bytes("XZZPCB V1.0\0")).id, "xzz"));
 ok("detect BVR", () => assert.equal(detect(bytes("BVRAW_FORMAT_1\n")).id, "bvr"));
 ok("detect BV2", () => { const d = detect(bytes("#Layout#\r\n")); assert.equal(d.id, "bv2"); assert.equal(d.supported, true); });
-ok("detect KiCad recognized", () => assert.equal(detect(bytes("(kicad_pcb (version 1))")).id, "kicad"));
+ok("detect KiCad", () => { const d = detect(bytes("(kicad_pcb (version 1))")); assert.equal(d.id, "kicad"); assert.equal(d.supported, true); });
 ok("detect Altium compound", () => assert.equal(detect(new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 1, 1, 1, 1])).id, "altium"));
 ok("detect none for junk", () => assert.equal(detect(bytes("not a board file")), null));
 
@@ -152,6 +152,38 @@ ok("parse encoded BDV", () => {
   }
   const b = bdv.parse(out);
   expectShape(b, { comps: 2, pins: 3, nets: 2, outline: 4 });
+});
+
+
+/* ---- KiCad ---- */
+const kicad = require("./kicad.js");
+const kicadText = [
+  '(kicad_pcb (version 20240108) (generator pcbnew)',
+  '  (layers (0 "F.Cu" signal) (2 "B.Cu" signal) (44 "Edge.Cuts" user))',
+  '  (net 0 "") (net 1 "VCC") (net 2 "GND")',
+  '  (footprint "R_0603" (layer "F.Cu") (at 10 20 90)',
+  '    (property "Reference" "R1")',
+  '    (pad "1" smd rect (at -1 0) (size 1 1) (layers "F.Cu" "F.Paste" "F.Mask") (net 1 "VCC"))',
+  '    (pad "2" smd rect (at 1 0) (size 1 1) (layers "F.Cu") (net 2 "GND")))',
+  '  (footprint "C_0603" (layer "B.Cu") (at 30 20)',
+  '    (property "Reference" "C1")',
+  '    (pad "1" smd rect (at 0 0) (size 1 1) (layers "B.Cu") (net 1 "VCC")))',
+  '  (gr_line (start 0 0) (end 50 0) (layer "Edge.Cuts"))',
+  '  (gr_line (start 50 0) (end 50 40) (layer "Edge.Cuts"))',
+  '  (gr_line (start 50 40) (end 0 40) (layer "Edge.Cuts"))',
+  '  (gr_line (start 0 40) (end 0 0) (layer "Edge.Cuts")))',
+].join("\n");
+ok("parse KiCad", () => {
+  const b = kicad.parse(bytes(kicadText));
+  expectShape(b, { comps: 2, pins: 3, nets: 2, outline: 4 });
+  assert.equal(b.components[1].side, "bottom");
+  assert.equal(b.nets.find((n) => n.name === "VCC").pinIds.length, 2);
+  // R1 at (10,20) rotated 90 deg: local (-1,0) -> source (10,21), flipped Y -> -21.
+  assert.ok(Math.abs(b.pins[0].x - 10) < 1e-9 && Math.abs(b.pins[0].y + 21) < 1e-9);
+});
+ok("parse KiCad 8+ pad net by name", () => {
+  const b = kicad.parse(bytes(kicadText.split('(net 1 "VCC")').join('(net "VCC")').split('(net 2 "GND")').join('(net "GND")')));
+  assert.equal(b.nets.find((n) => n.name === "VCC").pinIds.length, 2);
 });
 
 console.log(`\n${passed} checks passed.`);
