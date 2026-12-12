@@ -443,4 +443,32 @@ ok("IPC-D-356 rejects an unknown UNITS record", () => {
   assert.throws(() => ipc356.parse(bytes(ipcText.replace("CUST 0", "WEIRD 9"))), /UNITS/);
 });
 
+const ipc2581 = require("./ipc2581.js");
+const ipc2581Text = (units) => `<?xml version="1.0"?>
+<IPC-2581 revision="C" xmlns="http://webstds.ipc.org/2581"><Content roleRef="Owner"/>
+<Ecad name="D"><CadHeader units="${units}"/><Step name="board" type="BOARD">
+<Profile><Polygon><PolyBegin x="0" y="0"/><PolyStepSegment x="50" y="0"/><PolyStepSegment x="50" y="40"/><PolyStepSegment x="0" y="40"/><PolyStepSegment x="0" y="0"/></Polygon></Profile>
+<Package name="R0603"><Pin number="1"><Location x="-0.8" y="0"/></Pin><Pin number="2"><Location x="0.8" y="0"/></Pin></Package>
+<Component refDes="R1" packageRef="R0603" layerRef="TOP"><Xform rotation="90"/><Location x="10" y="10"/></Component>
+<Component refDes="C1" packageRef="R0603" layerRef="BOTTOM"><Xform mirror="true"/><Location x="30" y="20"/></Component>
+<LogicalNet name="VCC"><PinRef componentRef="R1" pin="1"/><PinRef componentRef="C1" pin="1"/></LogicalNet>
+<LogicalNet name="GND"><PinRef componentRef="R1" pin="2"/></LogicalNet>
+</Step></Ecad></IPC-2581>`;
+ok("detect + parse IPC-2581 (rotation, mirror, bottom side, nets, profile)", () => {
+  const f = bytes(ipc2581Text("MILLIMETER"));
+  assert.equal(detect(f).id, "ipc2581"); assert.equal(detect(f).supported, true);
+  const b = ipc2581.parse(f);
+  expectShape(b, { comps: 2, pins: 4, nets: 2, outline: 4 });
+  const r1p1 = b.pins.find((p) => p.componentRef === "R1" && p.number === "1"); // (-0.8,0) rot 90 -> (0,-0.8) + (10,10)
+  assert.ok(Math.abs(r1p1.x - 10) < 1e-9 && Math.abs(r1p1.y - 9.2) < 1e-9);
+  const c1p1 = b.pins.find((p) => p.componentRef === "C1" && p.number === "1"); // mirrored -> (+0.8,0)
+  assert.ok(Math.abs(c1p1.x - 30.8) < 1e-9); assert.equal(c1p1.side, "bottom");
+  assert.equal(r1p1.net, "VCC");
+});
+ok("IPC-2581 converts inches and rejects missing units", () => {
+  const b = ipc2581.parse(bytes(ipc2581Text("INCH")));
+  assert.ok(Math.abs(b.components.find((c) => c.ref === "R1").position.x - 254) < 1e-6);
+  assert.throws(() => ipc2581.parse(bytes(ipc2581Text("FURLONG"))), /units/);
+});
+
 console.log(`\n${passed} checks passed.`);
