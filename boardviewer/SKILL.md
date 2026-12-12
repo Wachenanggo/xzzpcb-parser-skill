@@ -1,6 +1,6 @@
 ---
 name: boardviewer
-description: Decrypts and parses XZZ (.pcb) boardview files to trace nets, check reference diode values, isolate shorted components, and diagnose motherboard faults.
+description: Parses boardview and PCB files (XZZ .pcb, BVR, BRD, BV2, BDV, FZ, CST, KiCad, EAGLE, Altium, GenCAD .cad, IPC-D-356, IPC-2581) to trace nets, check diode values, isolate shorts, map the board, and build a charging working sequence with expected voltages and a what-to-measure checklist.
 ---
 
 # Boardviewer Diagnostic Assistant
