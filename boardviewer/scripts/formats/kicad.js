@@ -236,4 +236,4 @@ function parse(bytes) {
   return buildBoard({ format: "KiCad PCB", unitsToMm: 1, parts, pins, outlines: loops.map((l) => l.map(flipY)), warnings });
 }
 
-module.exports = { id: "kicad", name: "KiCad PCB", parse };
+module.exports = { id: "kicad", name: "KiCad PCB", parse, stitch };

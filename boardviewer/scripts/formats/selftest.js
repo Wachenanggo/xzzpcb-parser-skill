@@ -186,4 +186,43 @@ ok("parse KiCad 8+ pad net by name", () => {
   assert.equal(b.nets.find((n) => n.name === "VCC").pinIds.length, 2);
 });
 
+
+/* ---- EAGLE ---- */
+const eagle = require("./eagle.js");
+const eagleText = [
+  '<?xml version="1.0" encoding="utf-8"?>',
+  '<eagle version="9.6.2"><drawing><board>',
+  '<plain>',
+  '<wire x1="0" y1="0" x2="50" y2="0" width="0" layer="20"/>',
+  '<wire x1="50" y1="0" x2="50" y2="40" width="0" layer="20"/>',
+  '<wire x1="50" y1="40" x2="0" y2="40" width="0" layer="20"/>',
+  '<wire x1="0" y1="40" x2="0" y2="0" width="0" layer="20"/>',
+  '</plain>',
+  '<libraries><library name="lib"><packages>',
+  '<package name="R0603"><smd name="1" x="-1" y="0" dx="1" dy="1" layer="1"/><smd name="2" x="1" y="0" dx="1" dy="1" layer="1"/></package>',
+  '</packages></library></libraries>',
+  '<elements>',
+  '<element name="R1" library="lib" package="R0603" value="10k" x="10" y="20"/>',
+  '<element name="R2" library="lib" package="R0603" value="10k" x="30" y="20" rot="MR0"/>',
+  '</elements>',
+  '<signals>',
+  '<signal name="VCC"><contactref element="R1" pad="1"/><contactref element="R2" pad="1"/></signal>',
+  '<signal name="GND"><contactref element="R1" pad="2"/></signal>',
+  '</signals>',
+  '</board></drawing></eagle>',
+].join("\n");
+ok("parse EAGLE", () => {
+  const b = eagle.parse(bytes(eagleText));
+  expectShape(b, { comps: 2, pins: 4, nets: 2, outline: 4 });
+  assert.equal(b.components[1].side, "bottom");
+  assert.equal(b.nets.find((n) => n.name === "VCC").pinIds.length, 2);
+  // R2 is mirrored: local pad 1 at (-1,0) lands at x = 30 + 1 = 31.
+  assert.ok(Math.abs(b.pins[2].x - 31) < 1e-9);
+  assert.equal(b.pins[2].side, "bottom");
+});
+ok("EAGLE rejects a library and a mismatched tag", () => {
+  assert.throws(() => eagle.parse(bytes('<eagle><drawing><library name="x"/></drawing></eagle>')), /library/);
+  assert.throws(() => eagle.parse(bytes('<eagle><drawing><board></drawing></eagle>')), /mismatched|malformed/);
+});
+
 console.log(`\n${passed} checks passed.`);
