@@ -26,6 +26,11 @@ jobs:
         uses: actions/configure-pages@v5
         with:
           enablement: true
+      - name: Build browser parser
+        working-directory: boardviewer/scripts
+        run: |
+          npm install --no-audit --no-fund
+          npx --yes esbuild browser_entry.js --bundle --platform=browser --format=iife --global-name=IRXzzParser --outfile=../web/board-parser.js
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
