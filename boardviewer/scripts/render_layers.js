@@ -1681,8 +1681,8 @@ function loadScene(json) {
   const built = buildScene(json);
   const controls = document.getElementById("controls");
   if (!built) {
-    controls.textContent = "No drawable objects found in file.";
-    return;
+    controls.textContent = "No drawable objects found. This JSON may not be an ImHex XZZPCB export with SEGMENT / ARC / VIA / DATA records.";
+    return false;
   }
   scene = built;
   hoverNet = selectedNet = null;
@@ -1697,6 +1697,7 @@ function loadScene(json) {
   buildBrowser();
   updateInfoPanel();
   requestRender();
+  return true;
 }
 
 function init() {
