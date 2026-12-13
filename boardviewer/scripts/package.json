@@ -12,6 +12,7 @@
     "selftest": "node formats/selftest.js"
   },
   "dependencies": {
-    "crypto-js": "^4.2.0"
+    "crypto-js": "^4.2.0",
+    "buffer": "^6.0.3"
   }
 }
