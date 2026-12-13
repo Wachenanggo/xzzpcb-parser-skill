@@ -41,3 +41,7 @@ Normalized board `.json` import remains available. Select one board file per imp
 
 
 Latest renderer update: XZZ imports now retain copper line-segment geometry and the browser canvas draws those segments. Arc, via, pad and footprint rendering remains under active development.
+
+## Integrated full-layer workspace
+
+The main workbench now includes a **Full layer view** toggle in the top bar. It opens the retained XZZ layer renderer inside the same application workspace; **Board explorer** returns to the normalized component/net explorer. The full-layer renderer retains its own local file picker and currently accepts `.pcb` or ImHex JSON. The two views are integrated into one UI shell, but their import pipelines are not yet unified and `.obdata` companion-file selection is not yet available in the full-layer renderer.
