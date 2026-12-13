@@ -5,6 +5,7 @@ This folder is an unmodified copy of **BoardRipper** by Alexey Inwerp (RipperDoc
 - Upstream: https://github.com/AlexeyInwerp/BoardRipper
 - Upstream commit: `87b58759d2923a5fe7187f8e990343b540f26177` (2026-12-13), app version 0.55.0
 - Copied: every file tracked in that commit (1,157 files), byte-for-byte. No build output, no `node_modules`.
+  Parts not used by the browser app were later removed (see below); the full original is at the upstream commit.
 - License: **GNU AGPL-3.0** — see [LICENSE](LICENSE). Third-party notices: [THIRD_PARTY.md](THIRD_PARTY.md). All copyright notices are preserved.
 
 ## How iRepairLab BV uses it
@@ -66,6 +67,27 @@ Not yet changed (known gaps):
 - Translation files (`src/i18n`, about 214 strings) still say BoardRipper in some languages.
 - Code comments and the internal `BOARDRIPPER_TOKEN` environment variable (AI assistant connector) keep the old name.
 - Upstream "Vibecoded"/RipperDoc credit remains in the status bar, as attribution.
+
+## Removed from upstream (2026-12-13)
+
+iRepairLab BV only ships the browser ("lite") build, which is built from `src/frontend`
+alone (verified by building it with no other upstream folder present). These were removed:
+
+| Removed | Reason |
+|---|---|
+| `landing/` | Upstream marketing website, not part of the app |
+| `docs/` except `docs/formats/` and `docs/specs/2026-12-03-photo-overlay-design.md` | Upstream screenshots, plans, research notes and logs. Kept: the format specs and the eagleview MIT license copy that `THIRD_PARTY.md` cites, and the one spec it names |
+| `scripts/`, `tools/`, `pldhelper/` | Upstream maintainer tooling (data import, LLM classification, release/deploy helpers, a Go scan helper); not used to build or run the app |
+| `NASdeploy*.sh`, `deploy-remote*.sh`, `.release-counter` | Upstream author's personal server deployment and release numbering |
+| `.github/` | Upstream CI; nested workflows never run in this repository |
+| `.claude/`, `CLAUDE.md` | Upstream AI-agent instructions for that project; misleading for agents working here |
+| `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md` | Upstream project history and contacts |
+
+Effects: some code comments and the upstream `README.md` mention removed docs or screenshots,
+so those links are dead. No code imports any removed file.
+
+Pending owner decision: the self-hosting parts (`src/backend/`, `Dockerfile`, `docker-compose*.yml`,
+`.dockerignore`, `etc-passwd`, `Board Database/`, `desktop/`) are still present.
 
 ## Updating
 
