@@ -15,6 +15,8 @@ Build an independently controlled, browser-based boardview workbench for electro
 - [x] Browser app shell and normalized-JSON viewer.
 - [x] Viewer hardened for optional coordinate bounds and outline point forms, safer text rendering, warning notices and touch pointer lifecycle.
 - [x] Mobile/tablet layout and accessible labels improved.
+- [x] Browser file picker no longer filters to JSON; supports selecting multiple files from iPad Files.
+- [x] UI reports that native files are selected locally but not yet parsed; normalized JSON remains the working import path.
 - [x] GitHub Pages workflow configured to request site enablement.
 - [x] Product specification, architecture, data model and test plan documented.
 - [x] Public reference audit of TRACE Boardviewer and XZZPCB-ImHex recorded.
@@ -23,7 +25,7 @@ Build an independently controlled, browser-based boardview workbench for electro
 
 **Implemented:** static browser viewer for normalized JSON; component/net search; pin and component position plotting; selection details; stored diode/voltage fields when present; pan, zoom and fit-to-board.
 
-**Not implemented or not verified:** direct raw-file browser parsing; full board copper geometry renderer; generalized track/arc/via/pad rendering; layer manager; net geometry tracing; representative regression fixture suite; large-board performance; iPad Safari QA.
+**Not implemented or not verified:** direct raw-file browser parsing (native files can now be selected but cannot yet be parsed); full board copper geometry renderer; generalized track/arc/via/pad rendering; layer manager; net geometry tracing; representative regression fixture suite; large-board performance; iPad Safari QA.
 
 This is an early preview, not a complete boardview replacement.
 
