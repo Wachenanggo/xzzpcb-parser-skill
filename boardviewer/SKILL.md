@@ -1,6 +1,6 @@
 ---
 name: boardviewer
-description: Parses boardview and PCB files (XZZ .pcb, BVR, BRD, BV2, BDV, FZ, CST, KiCad, EAGLE, Altium, GenCAD .cad, IPC-D-356, IPC-2581) to trace nets, check diode values, isolate shorts, map the board, and build a charging working sequence with expected voltages and a what-to-measure checklist.
+description: Use when the user shares a boardview or PCB file (XZZ .pcb, BVR, BRD, BV2, BDV, FZ, CST, KiCad, EAGLE, Altium, GenCAD .cad, IPC-D-356, IPC-2581) or asks to trace a net, compare diode readings, isolate a short or open line, map components, or get a charging working sequence with expected voltages and a what-to-measure checklist.
 ---
 
 # Boardviewer Diagnostic Assistant
@@ -12,11 +12,19 @@ The skill detects the board format by its **bytes** (not its extension, as TRACE
 Boardviewer does) and dispatches to the matching adapter. Use the multi-format
 entry-point in the code execution environment:
 
+Paths below are relative to this skill folder (the folder containing this file).
+
 ```bash
 cd scripts
-npm install crypto-js           # once per session; needed for XZZ DES decryption
+npm install                     # once per session; installs crypto-js (XZZ DES) and buffer
 node parse_board.js /path/to/uploaded-file parsed.board.json
 ```
+
+Equivalent from the skill folder: `node scripts/parse_board.js <file> <out.json>`
+(after `npm install` in `scripts/`).
+
+If `npm install` cannot reach the registry, say so: XZZ files cannot be decrypted
+without `crypto-js`. Other formats parse without it.
 
 `parse_board.js` prints the detected format to stderr, then writes a **normalized
 board model** as JSON (omit the second argument to stream to stdout; progress
@@ -77,8 +85,8 @@ Always provide a clear, structured repair analysis in text **before** generating
   2. Protection diodes / TVS (`D...`, `DZ...`)
   3. Power/interface ICs (`U...`)
   4. Connectors and test points (`J...`, `TP...`)
-  Include each component's X/Y coordinates. These coordinates are in raw
-  boardview units, not millimetres. Do **not** state a Top/Bottom board side:
+  Include each component's X/Y coordinates: millimetres from `parse_board.js`,
+  raw XZZ units (1/10000 mil) from `parse_pcb.js` — label which one you report. Do **not** state a Top/Bottom board side:
   the parsed data does not include a reliable per-part side flag, so report
   side only if the user supplies it or it is clear from the designator scheme.
 - **Open Line (OL) / Abnormal Diode Reading:** Compare the user's measured reading against the `.pcb` file's stored reference diode reading for that pin. Trace series components (resistors, inductors, EMI filters) along the line to pinpoint likely open circuits.
