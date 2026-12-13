@@ -14,9 +14,9 @@
  function list(){if(!s.board)return;const q=s.q.toLowerCase(),arr=s.tab==="components"?(s.board.components||[]).filter(c=>!q||String(c.ref).toLowerCase().includes(q)).map(c=>({name:c.ref,sub:(c.pinIds||[]).length+" pins · "+(c.side||"side unknown"),type:"component"})):(s.board.nets||[]).filter(n=>!q||String(n.name).toLowerCase().includes(q)).map(n=>({name:n.name,sub:(n.pinIds||[]).length+" connected pins",type:"net"}));$("counts").textContent=(s.board.components||[]).length+" parts · "+(s.board.nets||[]).length+" nets";const el=$("browser-list");el.replaceChildren();if(!arr.length){const e=document.createElement("div");e.className="empty";e.textContent="No matching entries.";el.append(e);return}arr.slice(0,5000).forEach(e=>{const item=document.createElement("button");item.type="button";item.className="item"+(s.selected?.type===e.type&&s.selected.name===e.name?" selected":"");const title=document.createElement("strong"),sub=document.createElement("small");title.textContent=esc(e.name);sub.textContent=e.sub;item.append(title,sub);item.onclick=()=>select(e.type,e.name);el.append(item)})}
  function detail(){const d=$("detail");d.replaceChildren();const heading=document.createElement("div");heading.className="detail-title";heading.textContent="Selection details";d.append(heading);if(!s.selected){const e=document.createElement("div");e.className="muted";e.textContent="Select a component or net from the explorer.";d.append(e);return}const rows=[];if(s.selected.type==="component"){const c=(s.board.components||[]).find(x=>x.ref===s.selected.name),p=c&&point(c.position);rows.push(["Reference",s.selected.name],["Side",c?.side||"Not provided"],["Position",p&&Number.isFinite(p.x)&&Number.isFinite(p.y)?p.x+", "+p.y:"Not provided"],["Pins",c?.pinIds?.length??0]);(s.board.pins||[]).filter(p=>p.componentRef===s.selected.name).forEach(p=>rows.push(["Pin "+esc(p.number||p.id),[esc(p.name),esc(p.net),"diode "+esc(p.diode),"V "+esc(p.voltage)].join(" · ")]))}else{rows.push(["Net",s.selected.name]);(s.board.pins||[]).filter(p=>p.net===s.selected.name).forEach(p=>rows.push([esc(p.componentRef),"Pin "+esc(p.number||p.id)+" · "+esc(p.name)+" · diode "+esc(p.diode)+" · V "+esc(p.voltage)]))}rows.forEach(([k,v])=>{const row=document.createElement("div");row.className="detail-row";const a=document.createElement("span"),z=document.createElement("span");a.textContent=k;z.textContent=esc(v);row.append(a,z);d.append(row)})}
  function select(type,name){s.selected={type,name};list();detail();draw()}
- function load(obj,name){if(!obj||!Array.isArray(obj.components)||!Array.isArray(obj.pins)||!Array.isArray(obj.nets))throw Error("Not normalized board JSON. Expected components, pins and nets arrays. Generate it with parse_board.js first.");s.board=obj;s.selected=null;$("board-status").textContent=name;$("format-label").textContent=(obj.format||"Board")+" · "+(obj.units||"units unknown");$("welcome").hidden=true;$("notice").hidden=true;list();detail();if(getBounds())fit();else notice("Board data loaded, but no usable coordinates or bounds are available.");if(obj.warnings?.length)notice("Parser notes: "+obj.warnings.join(" · "))}
+ function load(obj,name,opts={}){if(!obj||!Array.isArray(obj.components)||!Array.isArray(obj.pins)||!Array.isArray(obj.nets))throw Error("Not normalized board JSON. Expected components, pins and nets arrays. Generate it with parse_board.js first.");s.board=obj;s.selected=null;$("board-status").textContent=name;$("format-label").textContent=(obj.format||"Board")+" · "+(obj.units||"units unknown");$("welcome").hidden=true;if(!opts.keepView)$("notice").hidden=true;list();detail();if(getBounds())fit();else if(!opts.keepView)notice("Board data loaded, but no usable coordinates or bounds are available.");if(obj.warnings?.length&&!opts.keepView)notice("Parser notes: "+obj.warnings.join(" · "))}
  const layerFrame=$("layer-view"),showLayers=$("show-layers"),showBoard=$("show-board");
- function setWorkspace(mode){const full=mode==="layers";layerFrame.hidden=!full;canvas.hidden=full;$("welcome").hidden=full||!!s.board;$("notice").hidden=full||$("notice").textContent==="";$("detail").hidden=full;$("fit").hidden=full;$("reset").hidden=full;$("format-label").hidden=full;$("sidebar").hidden=full;showLayers.hidden=full;showBoard.hidden=!full;showLayers.setAttribute("aria-pressed",String(!full));showBoard.setAttribute("aria-pressed",String(full));if(full){requestAnimationFrame(()=>{try{layerFrame.contentWindow?.pcbDebug?.refresh?.();}catch(err){notice("Layer canvas resize failed: "+err.message);}});}else draw();}
+ function setWorkspace(mode){const full=mode==="layers";layerFrame.hidden=!full;canvas.hidden=full;$("welcome").hidden=full||!!s.board;$("notice").hidden=full||$("notice").textContent==="";$("detail").hidden=full;$("fit").hidden=full;$("reset").hidden=full;$("format-label").hidden=full;document.querySelector(".workspace").classList.toggle("layers-mode",full);showLayers.hidden=full;showBoard.hidden=!full;showLayers.setAttribute("aria-pressed",String(!full));showBoard.setAttribute("aria-pressed",String(full));if(full){requestAnimationFrame(()=>{try{layerFrame.contentWindow?.pcbDebug?.refresh?.();}catch(err){notice("Layer canvas resize failed: "+err.message);}});}else draw();}
  let pendingLayerLoad=null;
  function layerApiReady(){
   const w=layerFrame.contentWindow;
@@ -35,16 +35,38 @@
   if(!w.pcbDebug.load(obj))throw new Error("ImHex JSON contains no drawable PCB records. Check that it was exported with the XZZPCB ImHex pattern.");
   $("board-status").textContent=name;
  }
+ // XZZ signature: "XZZPCB" in clear, or XOR-obfuscated with the key stored at byte 0x10.
+ function isXzzPcb(b){
+  if(!b||b.length<0x11)return false;
+  const sig="XZZPCB",k=b[0x10];
+  return [0,k].some(key=>Array.from(sig).every((c,i)=>(b[i]^key)===c.charCodeAt(0)));
+ }
+ // Also populate the component/net explorer from the same file (separate copy:
+ // the raw XZZ parser de-XORs its input buffer in place).
+ function loadExplorerFromBytes(bytes,name){
+  try{
+   if(window.IRXzzParser&&typeof window.IRXzzParser.parseBoard==="function"){
+    const board=window.IRXzzParser.parseBoard(bytes);
+    load(board,name,{keepView:true});
+   }
+  }catch(err){console.warn("iRepairLab BV: explorer parse failed",err);}
+ }
  async function renderRawPcb(file){
   setWorkspace("layers");
   $("board-status").textContent="Reading "+file.name+"…";
   notice("Loading raw XZZ PCB geometry into the integrated ImHex renderer…");
   const buffer=await file.arrayBuffer();
   const w=await waitForLayerApi();
-  const parsed=new w.RawPCBParser().parse(buffer);
+  // Copy into the iframe's realm so the parser's DataView/typed arrays are same-realm (Safari-safe).
+  const local=new w.Uint8Array(buffer.byteLength);local.set(new Uint8Array(buffer));
+  const parsed=new w.RawPCBParser().parse(local.buffer);
   if(!w.pcbDebug.load(parsed))throw new Error("The .pcb parser returned no drawable records. The file may be incomplete or use an unsupported XZZ revision.");
+  const stats=w.pcbDebug.refresh();
+  if(!stats||!stats.width||!stats.height)throw new Error("Board parsed, but the layer canvas has no size. Rotate the device or switch views to retry.");
   $("board-status").textContent=file.name;
-  notice("Rendered raw XZZ PCB in the integrated full-layer canvas.");
+  const sc=w.pcbDebug.scene;
+  notice("Rendered "+file.name+": "+sc.segments.length+" traces · "+sc.vias.length+" vias · "+sc.pins.length+" pins · "+sc.partsList.length+" parts · "+sc.netsList.length+" nets.");
+  loadExplorerFromBytes(new Uint8Array(buffer),file.name);
  }
  layerFrame.addEventListener("load",()=>{
   if(!pendingLayerLoad)return;
@@ -68,7 +90,8 @@
    }
    else {
     if(!boardFile)throw new Error("Choose an XZZ .pcb, Landrex/TestLink .brd, GenCAD .cad, or normalized .json file.");
-    if(/\\.pcb$/i.test(boardFile.name)){
+    const head=new Uint8Array(await boardFile.slice(0,32).arrayBuffer());
+    if(isXzzPcb(head)){
      await renderRawPcb(boardFile);
     }else{
      if(!window.IRXzzParser||typeof window.IRXzzParser.parseBoard!=="function")throw new Error("Parser bundle unavailable. Reload the page and try again.");

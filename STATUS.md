@@ -97,3 +97,24 @@ Repository metadata reported the repository as private. If Pages setup remains u
 - [x] Raw XZZ `.pcb` files now route directly through `RawPCBParser` into the integrated full-layer renderer.
 - [x] ImHex XZZ JSON and raw XZZ PCB share the same full-layer canvas path.
 - [ ] Verify visible geometry against the user's iPad mini 6 board fixture; `.obdata` companion integration remains pending.
+
+## Milestone 1 — blank-canvas fix (2026-12-13)
+
+Root causes found in `boardviewer/web/app.js` and reproduced in headless Chrome before fixing:
+1. Raw `.pcb` routing used the regex `/\\.pcb$/i` (matches a literal backslash), so XZZ files never reached the full-layer renderer. Replaced with byte detection (`isXzzPcb`: `XZZPCB` magic, plain or XOR-keyed at byte 0x10).
+2. `setWorkspace()` called `$("sidebar")`, which does not exist (class only), so every switch into/out of the full-layer view threw before the canvas refit ran. Now toggles a `layers-mode` class (full-width canvas, sidebar hidden).
+3. Raw bytes are now copied into the renderer iframe's realm before parsing, the canvas size is verified after load, and the same file also fills the Board explorer (separate copy, since the raw parser de-XORs in place).
+
+Tests added:
+- `boardviewer/tests/make_synthetic_xzz.js` — generates a synthetic XZZ board (outline, arc, 2 copper layers, via, 2 DES-encrypted parts with 6 pins, 3 named nets, one diode reading), plain and XOR variants, in `boardviewer/tests/fixtures/`.
+- `boardviewer/tests/browser_render_test.py` — builds the site like the Pages workflow, opens the MAIN `index.html`, imports each fixture, and asserts that the layer canvas is non-blank and framed (≥50% of the canvas), with no page errors, including an explorer ⇄ layer round-trip. Runs at desktop, iPad landscape and iPad mini portrait viewport sizes (Chrome emulation, not Safari).
+
+Commands run and results:
+- `node boardviewer/scripts/formats/selftest.js` → 37 checks passed.
+- `python3 boardviewer/tests/browser_render_test.py` → 6/6 passed (2 fixtures × 3 viewports). Before the fix, the same test failed 6/6 (layer view never shown).
+
+Still unverified:
+- [ ] A REAL XZZ board file (the synthetic fixture is not proof against real-world revisions). Run: `python3 boardviewer/tests/browser_render_test.py /path/to/real.pcb`.
+- [ ] Real iPad Safari on the deployed site.
+- [ ] Large-board performance.
+- Known UX issue: the layer renderer's floating control panel covers part of the board on tablet widths.
