@@ -45,3 +45,8 @@ Latest renderer update: XZZ imports now retain copper line-segment geometry and 
 ## Integrated full-layer workspace
 
 The main workbench now includes a **Full layer view** toggle in the top bar. It opens the retained XZZ layer renderer inside the same application workspace; **Board explorer** returns to the normalized component/net explorer. The full-layer renderer retains its own local file picker and currently accepts `.pcb` or ImHex JSON. The two views are integrated into one UI shell, but their import pipelines are not yet unified and `.obdata` companion-file selection is not yet available in the full-layer renderer.
+
+
+## ImHex JSON routing in the main workbench
+
+The main **Open board files** action now detects ImHex XZZPCB JSON by its `main_data_block` array and sends it directly to the integrated full-layer renderer. Normalized JSON continues to load in the component/net explorer. This avoids passing ImHex's raw block structure to the normalized-JSON loader. The renderer reports when the selected JSON contains no drawable SEGMENT, ARC, VIA or DATA records.
