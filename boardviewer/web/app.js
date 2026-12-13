@@ -17,22 +17,39 @@
  function load(obj,name){if(!obj||!Array.isArray(obj.components)||!Array.isArray(obj.pins)||!Array.isArray(obj.nets))throw Error("Not normalized board JSON. Expected components, pins and nets arrays. Generate it with parse_board.js first.");s.board=obj;s.selected=null;$("board-status").textContent=name;$("format-label").textContent=(obj.format||"Board")+" · "+(obj.units||"units unknown");$("welcome").hidden=true;$("notice").hidden=true;list();detail();if(getBounds())fit();else notice("Board data loaded, but no usable coordinates or bounds are available.");if(obj.warnings?.length)notice("Parser notes: "+obj.warnings.join(" · "))}
  const layerFrame=$("layer-view"),showLayers=$("show-layers"),showBoard=$("show-board");
  function setWorkspace(mode){const full=mode==="layers";layerFrame.hidden=!full;canvas.hidden=full;$("welcome").hidden=full||!!s.board;$("notice").hidden=full||$("notice").textContent==="";$("detail").hidden=full;$("fit").hidden=full;$("reset").hidden=full;$("format-label").hidden=full;$("sidebar").hidden=full;showLayers.hidden=full;showBoard.hidden=!full;showLayers.setAttribute("aria-pressed",String(!full));showBoard.setAttribute("aria-pressed",String(full));if(!full)draw();}
- let pendingImhex=null;
- function loadImhexIntoRenderer(obj,name){
-  pendingImhex={obj,name};
-  const target=layerFrame.contentWindow;
-  if(!target||!target.pcbDebug||typeof target.pcbDebug.load!=="function")return false;
-  const ok=target.pcbDebug.load(obj);
-  if(!ok)throw new Error("The ImHex JSON opened, but the layer renderer found no drawable PCB records. Export the board with the XZZPCB ImHex pattern and include SEGMENT, ARC, VIA or DATA blocks.");
-  pendingImhex=null;
+ let pendingLayerLoad=null;
+ function layerApiReady(){
+  const w=layerFrame.contentWindow;
+  return w&&w.pcbDebug&&typeof w.pcbDebug.load==="function"&&typeof w.RawPCBParser==="function";
+ }
+ function waitForLayerApi(){
+  if(layerApiReady())return Promise.resolve(layerFrame.contentWindow);
+  return new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>reject(new Error("Full-layer renderer did not initialize. Check the renderer scripts and CryptoJS connection.")),12000);
+   layerFrame.addEventListener("load",()=>{clearTimeout(timer);if(layerApiReady())resolve(layerFrame.contentWindow);else reject(new Error("Full-layer renderer loaded without its parser API."));},{once:true});
+  });
+ }
+ async function renderImhexJson(obj,name){
+  const w=await waitForLayerApi();
+  if(!w.pcbDebug.load(obj))throw new Error("ImHex JSON contains no drawable PCB records. Check that it was exported with the XZZPCB ImHex pattern.");
   $("board-status").textContent=name;
   setWorkspace("layers");
-  return true;
+ }
+ async function renderRawPcb(file){
+  $("board-status").textContent="Reading "+file.name+"…";
+  notice("Loading raw XZZ PCB geometry into the integrated ImHex renderer…");
+  const buffer=await file.arrayBuffer();
+  const w=await waitForLayerApi();
+  const parsed=new w.RawPCBParser().parse(buffer);
+  if(!w.pcbDebug.load(parsed))throw new Error("The .pcb parser returned no drawable records. The file may be incomplete or use an unsupported XZZ revision.");
+  $("board-status").textContent=file.name;
+  setWorkspace("layers");
+  notice("Rendered raw XZZ PCB in the integrated full-layer canvas.");
  }
  layerFrame.addEventListener("load",()=>{
-  if(!pendingImhex)return;
-  try{loadImhexIntoRenderer(pendingImhex.obj,pendingImhex.name);}
-  catch(err){pendingImhex=null;$("board-status").textContent="ImHex render failed";notice(err.message||"Unable to render ImHex JSON.");setWorkspace("board");}
+  if(!pendingLayerLoad)return;
+  const job=pendingLayerLoad;pendingLayerLoad=null;
+  job().catch(err=>{$("board-status").textContent="Layer render failed";notice(err.message||"Unable to render board.");setWorkspace("board");});
  });
  showLayers.addEventListener("click",()=>setWorkspace("layers"));showBoard.addEventListener("click",()=>setWorkspace("board"));
  $("board-file").addEventListener("change",async e=>{
@@ -43,7 +60,7 @@
    if(jsonFile){
     const parsed=JSON.parse(await jsonFile.text());
     if(parsed&&Array.isArray(parsed.main_data_block)){
-     if(!loadImhexIntoRenderer(parsed,jsonFile.name))notice("ImHex file ready. Waiting for the full-layer renderer to initialize…");
+     await renderImhexJson(parsed,jsonFile.name);
     }else{
      load(parsed,jsonFile.name);
      if(boardFile)notice("Loaded normalized JSON. Native file was not processed in this import.");
@@ -51,12 +68,16 @@
    }
    else {
     if(!boardFile)throw new Error("Choose an XZZ .pcb, Landrex/TestLink .brd, GenCAD .cad, or normalized .json file.");
-    if(!window.IRXzzParser||typeof window.IRXzzParser.parseBoard!=="function")throw new Error("Parser bundle unavailable. Reload the page and try again.");
-    $("board-status").textContent="Parsing "+boardFile.name+"…";
-    notice("Parsing "+boardFile.name+" locally on this device. No upload is performed.");
-    const board=window.IRXzzParser.parseBoard(new Uint8Array(await boardFile.arrayBuffer()));
-    load(board,boardFile.name);
-    notice("Parsed locally: "+board.components.length+" components · "+board.pins.length+" pins · "+board.nets.length+" nets. "+(board.warnings||[]).join(" "));
+    if(/\\.pcb$/i.test(boardFile.name)){
+     await renderRawPcb(boardFile);
+    }else{
+     if(!window.IRXzzParser||typeof window.IRXzzParser.parseBoard!=="function")throw new Error("Parser bundle unavailable. Reload the page and try again.");
+     $("board-status").textContent="Parsing "+boardFile.name+"…";
+     notice("Parsing "+boardFile.name+" locally on this device. No upload is performed.");
+     const board=window.IRXzzParser.parseBoard(new Uint8Array(await boardFile.arrayBuffer()));
+     load(board,boardFile.name);
+     notice("Parsed locally: "+board.components.length+" components · "+board.pins.length+" pins · "+board.nets.length+" nets. "+(board.warnings||[]).join(" "));
+    }
    }
   } catch(err) {$("board-status").textContent="Import failed";notice((err&&err.message)||"Unable to parse selected board file.");}
   e.target.value="";
