@@ -93,3 +93,7 @@ Repository metadata reported the repository as private. If Pages setup remains u
 - [x] Main workbench detects ImHex XZZPCB JSON (`main_data_block`) and routes it to the integrated full-layer renderer.
 - [x] Normalized JSON import remains routed to the component/net explorer.
 - [ ] Validate the ImHex import with a real exported JSON fixture and unify companion `.obdata` import.
+
+- [x] Raw XZZ `.pcb` files now route directly through `RawPCBParser` into the integrated full-layer renderer.
+- [x] ImHex XZZ JSON and raw XZZ PCB share the same full-layer canvas path.
+- [ ] Verify visible geometry against the user's iPad mini 6 board fixture; `.obdata` companion integration remains pending.
