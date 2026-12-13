@@ -1775,6 +1775,13 @@ window.pcbDebug = {
     return hoverNet;
   },
   load: loadScene,
+  refresh() {
+    // The iframe can initialize while hidden; recalculate its canvas after it becomes visible.
+    resizeCanvas();
+    if (scene) fitToBounds();
+    requestRender();
+    return { width: canvas.clientWidth, height: canvas.clientHeight, hasScene: !!scene };
+  },
   pick(cssX, cssY) {
     const [wx, wy] = cssToWorld(cssX, cssY);
     const h = pick(wx, wy, PICK_PX / view.k);
