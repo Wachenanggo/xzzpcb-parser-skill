@@ -18,18 +18,17 @@
  $("board-file").addEventListener("change",async e=>{
   const files=Array.from(e.target.files||[]);if(!files.length)return;
   const jsonFile=files.find(f=>f.name.toLowerCase().endsWith(".json"));
-  const nativeFiles=files.filter(f=>f!==jsonFile);
+  const boardFile=files.find(f=>/\\.(pcb|brd|cad)$/i.test(f.name));
   try {
-   if(jsonFile){load(JSON.parse(await jsonFile.text()),jsonFile.name);if(nativeFiles.length)notice("Loaded normalized JSON. Other selected files were not parsed.");}
+   if(jsonFile){load(JSON.parse(await jsonFile.text()),jsonFile.name);if(boardFile)notice("Loaded normalized JSON. Native file was not processed in this import.");}
    else {
-    const pcb=nativeFiles.find(f=>f.name.toLowerCase().endsWith(".pcb"));
-    if(!pcb)throw new Error("No .pcb file found. Current native import supports XZZ .pcb files; other formats are not enabled in this browser build.");
-    if(!window.IRXzzParser||typeof window.IRXzzParser.parseXzz!=="function")throw new Error("The native parser bundle did not load. Refresh the page and try again.");
-    $("board-status").textContent="Parsing "+pcb.name+"…";
-    notice("Reading "+pcb.name+" locally on this device. No upload is performed.");
-    const board=window.IRXzzParser.parseXzz(new Uint8Array(await pcb.arrayBuffer()));
-    load(board,pcb.name);
-    notice("Parsed locally: "+board.components.length+" components, "+board.pins.length+" pins, "+board.nets.length+" nets. "+(board.warnings||[]).join(" "));
+    if(!boardFile)throw new Error("Choose an XZZ .pcb, Landrex/TestLink .brd, GenCAD .cad, or normalized .json file.");
+    if(!window.IRXzzParser||typeof window.IRXzzParser.parseBoard!=="function")throw new Error("Parser bundle unavailable. Reload the page and try again.");
+    $("board-status").textContent="Parsing "+boardFile.name+"…";
+    notice("Parsing "+boardFile.name+" locally on this device. No upload is performed.");
+    const board=window.IRXzzParser.parseBoard(new Uint8Array(await boardFile.arrayBuffer()));
+    load(board,boardFile.name);
+    notice("Parsed locally: "+board.components.length+" components · "+board.pins.length+" pins · "+board.nets.length+" nets. "+(board.warnings||[]).join(" "));
    }
   } catch(err) {$("board-status").textContent="Import failed";notice((err&&err.message)||"Unable to parse selected board file.");}
   e.target.value="";
