@@ -12,7 +12,6 @@
  */
 "use strict";
 
-const path = require("path");
 const { buildBoard } = require("./model.js");
 
 const UNITS_TO_MM = 2.54e-6; // 1 raw unit = 1/10000 mil
@@ -22,17 +21,12 @@ const ARC_TOL = 20000; // ~0.05 mm in raw units, for stitching edge segments int
 let RawPCBParser = null;
 function loadParsers() {
   if (RawPCBParser) return;
-  const dir = path.join(__dirname, "..");
-  // crypto-js may be installed in scripts/ or up the tree; try both.
-  let CryptoJS;
-  for (const c of ["crypto-js", path.join(dir, "node_modules", "crypto-js")]) {
-    try { CryptoJS = require(c); break; } catch (_) { /* next */ }
-  }
-  if (!CryptoJS) throw new Error("crypto-js is not installed. Run `npm install crypto-js` in the scripts folder.");
-  global.CryptoJS = CryptoJS;
-  global.PartDataParser = require(path.join(dir, "part_data_parser.js"));
-  global.ObdataParser = require(path.join(dir, "obdata_parser.js"));
-  RawPCBParser = require(path.join(dir, "raw_parser.js"));
+  // Static imports allow the same parser to be bundled for Safari and Node.
+  const CryptoJS = require("crypto-js");
+  globalThis.CryptoJS = CryptoJS;
+  globalThis.PartDataParser = require("../part_data_parser.js");
+  globalThis.ObdataParser = require("../obdata_parser.js");
+  RawPCBParser = require("../raw_parser.js");
 }
 
 const close = (p, q) => Math.abs(p.x - q.x) <= ARC_TOL && Math.abs(p.y - q.y) <= ARC_TOL;
