@@ -30,12 +30,13 @@
   });
  }
  async function renderImhexJson(obj,name){
+  setWorkspace("layers");
   const w=await waitForLayerApi();
   if(!w.pcbDebug.load(obj))throw new Error("ImHex JSON contains no drawable PCB records. Check that it was exported with the XZZPCB ImHex pattern.");
   $("board-status").textContent=name;
-  setWorkspace("layers");
  }
  async function renderRawPcb(file){
+  setWorkspace("layers");
   $("board-status").textContent="Reading "+file.name+"…";
   notice("Loading raw XZZ PCB geometry into the integrated ImHex renderer…");
   const buffer=await file.arrayBuffer();
@@ -43,7 +44,6 @@
   const parsed=new w.RawPCBParser().parse(buffer);
   if(!w.pcbDebug.load(parsed))throw new Error("The .pcb parser returned no drawable records. The file may be incomplete or use an unsupported XZZ revision.");
   $("board-status").textContent=file.name;
-  setWorkspace("layers");
   notice("Rendered raw XZZ PCB in the integrated full-layer canvas.");
  }
  layerFrame.addEventListener("load",()=>{
