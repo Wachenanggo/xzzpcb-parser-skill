@@ -75,3 +75,13 @@ Repository metadata reported the repository as private. If Pages setup remains u
 - Never invent geometry, connectivity, side, diode or voltage values.
 - Keep parsed, recognized-only, unverified and unsupported states distinct.
 - Record actual commands and results; never mark a test or deployment successful unless verified.
+
+
+## Hosted browser native import update
+
+- Bundled browser parser now exposes XZZ PCB, Landrex/TestLink BRD (encoded/plain), TOPTEST BRD2 and GenCAD 1.4 adapters.
+- Added a browser Buffer polyfill for the text-format adapters.
+- Hosted import reads the selected file locally; it does not upload board files.
+- Normalized JSON import remains available.
+- Validated uploaded fixture signatures/structure during implementation: XZZ PCB magic; encoded BRD signature and decoded section counts (147 outline, 4,191 parts, 13,931 pins, 704 nails); GenCAD 1.4 header and units.
+- Limitation: fixture-level parser execution on the uploaded binaries and iPad Safari rendering have not yet been independently confirmed. Full copper-track/via/footprint-layer rendering is not included in this milestone.
