@@ -4,7 +4,7 @@ iRepairLab BV is an independent browser-based boardview workbench under active d
 
 ## Current hosted milestone
 
-This static client-side viewer accepts **normalized board JSON** produced by the repository parser. It provides a component/net explorer and search, pin and component location plotting, selection details, pan, zoom, and fit-to-board.
+This static client-side viewer accepts **normalized board JSON** produced by the repository parser. The file picker now allows selecting multiple file types (including native boardview files) from iPad Files without an extension filter. Native files are currently identified in the UI but are **not parsed yet**; use normalized JSON to load a board. It provides a component/net explorer and search, pin and component location plotting, selection details, pan, zoom, and fit-to-board.
 
 ## Important limitation
 
