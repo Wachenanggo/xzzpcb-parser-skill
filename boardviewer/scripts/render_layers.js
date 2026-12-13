@@ -210,6 +210,27 @@ function buildScene(json) {
     if (v.x + v.outer_radius > maxX) maxX = v.x + v.outer_radius;
     if (v.y + v.outer_radius > maxY) maxY = v.y + v.outer_radius;
   }
+  // DATA blocks contain component outlines and pins. Include them in bounds:
+  // many XZZ board exports have abundant DATA geometry even when no routed
+  // SEGMENT/ARC/VIA records are present. Ignoring these coordinates collapses
+  // the scene to the 1x1 fallback and places every pin off-screen.
+  for (const part of dataBlocks) {
+    for (const sb of part.sub_blocks || []) {
+      if (sb.type === "sub_type_05") {
+        minX = Math.min(minX, sb.x1, sb.x2);
+        minY = Math.min(minY, sb.y1, sb.y2);
+        maxX = Math.max(maxX, sb.x1, sb.x2);
+        maxY = Math.max(maxY, sb.y1, sb.y2);
+      } else if (sb.type === "sub_type_09") {
+        const hw = Math.max(Number(sb.width) || 10000, 1) / 2;
+        const hh = Math.max(Number(sb.height) || 10000, 1) / 2;
+        minX = Math.min(minX, sb.x - hw);
+        minY = Math.min(minY, sb.y - hh);
+        maxX = Math.max(maxX, sb.x + hw);
+        maxY = Math.max(maxY, sb.y + hh);
+      }
+    }
+  }
   if (!isFinite(minX)) {
     minX = 0;
     minY = 0;
