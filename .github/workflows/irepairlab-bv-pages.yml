@@ -4,6 +4,11 @@ on:
     branches: [irepairlab-bv]
     paths:
       - "boardviewer/web/**"
+      - "boardviewer/scripts/render_layers.js"
+      - "boardviewer/scripts/render_layers.css"
+      - "boardviewer/scripts/raw_parser.js"
+      - "boardviewer/scripts/part_data_parser.js"
+      - "boardviewer/scripts/obdata_parser.js"
       - ".github/workflows/irepairlab-bv-pages.yml"
   workflow_dispatch:
 permissions:
@@ -31,6 +36,13 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npx --yes esbuild browser_entry.js --bundle --platform=browser --format=iife --global-name=IRXzzParser --outfile=../web/board-parser.js
+      - name: Assemble full layer viewer
+        run: |
+          cp boardviewer/scripts/render_layers.js boardviewer/web/render_layers.js
+          cp boardviewer/scripts/render_layers.css boardviewer/web/render_layers.css
+          cp boardviewer/scripts/raw_parser.js boardviewer/web/raw_parser.js
+          cp boardviewer/scripts/part_data_parser.js boardviewer/web/part_data_parser.js
+          cp boardviewer/scripts/obdata_parser.js boardviewer/web/obdata_parser.js
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
