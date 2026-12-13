@@ -17,13 +17,38 @@
  function load(obj,name){if(!obj||!Array.isArray(obj.components)||!Array.isArray(obj.pins)||!Array.isArray(obj.nets))throw Error("Not normalized board JSON. Expected components, pins and nets arrays. Generate it with parse_board.js first.");s.board=obj;s.selected=null;$("board-status").textContent=name;$("format-label").textContent=(obj.format||"Board")+" · "+(obj.units||"units unknown");$("welcome").hidden=true;$("notice").hidden=true;list();detail();if(getBounds())fit();else notice("Board data loaded, but no usable coordinates or bounds are available.");if(obj.warnings?.length)notice("Parser notes: "+obj.warnings.join(" · "))}
  const layerFrame=$("layer-view"),showLayers=$("show-layers"),showBoard=$("show-board");
  function setWorkspace(mode){const full=mode==="layers";layerFrame.hidden=!full;canvas.hidden=full;$("welcome").hidden=full||!!s.board;$("notice").hidden=full||$("notice").textContent==="";$("detail").hidden=full;$("fit").hidden=full;$("reset").hidden=full;$("format-label").hidden=full;$("sidebar").hidden=full;showLayers.hidden=full;showBoard.hidden=!full;showLayers.setAttribute("aria-pressed",String(!full));showBoard.setAttribute("aria-pressed",String(full));if(!full)draw();}
+ let pendingImhex=null;
+ function loadImhexIntoRenderer(obj,name){
+  pendingImhex={obj,name};
+  const target=layerFrame.contentWindow;
+  if(!target||!target.pcbDebug||typeof target.pcbDebug.load!=="function")return false;
+  const ok=target.pcbDebug.load(obj);
+  if(!ok)throw new Error("The ImHex JSON opened, but the layer renderer found no drawable PCB records. Export the board with the XZZPCB ImHex pattern and include SEGMENT, ARC, VIA or DATA blocks.");
+  pendingImhex=null;
+  $("board-status").textContent=name;
+  setWorkspace("layers");
+  return true;
+ }
+ layerFrame.addEventListener("load",()=>{
+  if(!pendingImhex)return;
+  try{loadImhexIntoRenderer(pendingImhex.obj,pendingImhex.name);}
+  catch(err){pendingImhex=null;$("board-status").textContent="ImHex render failed";notice(err.message||"Unable to render ImHex JSON.");setWorkspace("board");}
+ });
  showLayers.addEventListener("click",()=>setWorkspace("layers"));showBoard.addEventListener("click",()=>setWorkspace("board"));
  $("board-file").addEventListener("change",async e=>{
   const files=Array.from(e.target.files||[]);if(!files.length)return;
   const jsonFile=files.find(f=>f.name.toLowerCase().endsWith(".json"));
   const boardFile=files.find(f=>/\.(pcb|brd|cad)$/i.test(f.name));
   try {
-   if(jsonFile){load(JSON.parse(await jsonFile.text()),jsonFile.name);if(boardFile)notice("Loaded normalized JSON. Native file was not processed in this import.");}
+   if(jsonFile){
+    const parsed=JSON.parse(await jsonFile.text());
+    if(parsed&&Array.isArray(parsed.main_data_block)){
+     if(!loadImhexIntoRenderer(parsed,jsonFile.name))notice("ImHex file ready. Waiting for the full-layer renderer to initialize…");
+    }else{
+     load(parsed,jsonFile.name);
+     if(boardFile)notice("Loaded normalized JSON. Native file was not processed in this import.");
+    }
+   }
    else {
     if(!boardFile)throw new Error("Choose an XZZ .pcb, Landrex/TestLink .brd, GenCAD .cad, or normalized .json file.");
     if(!window.IRXzzParser||typeof window.IRXzzParser.parseBoard!=="function")throw new Error("Parser bundle unavailable. Reload the page and try again.");
