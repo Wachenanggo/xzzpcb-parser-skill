@@ -13,6 +13,58 @@ other AI tools** that can access repository files and run Node.js. Compatibility
 depends on the host's file access, execution, and artifact capabilities; this
 repository does not require a Claude-only API.
 
+## iRepairLab BV (browser app)
+
+**iRepairLab BV** is a browser boardview workbench for electronics repair. It
+runs entirely in the browser, and board files are read locally (nothing is
+uploaded).
+
+- **Main app** (site root): the BoardRipper engine rebranded as iRepairLab BV.
+  It reads XZZ `.pcb`, BRD and other formats listed in `boardripper/`.
+- **Legacy XZZ viewer** (`/legacy/`): the earlier iRepairLab viewer, built from
+  `boardviewer/web/`. It reads XZZ `.pcb` and normalized JSON.
+- **Source and license:** `boardripper/` is BoardRipper, AGPL-3.0, with
+  iRepairLab BV changes listed in `boardripper/IREPAIRLAB_VENDOR.md`.
+  Because the deployed app is public, its source must stay public.
+
+### Build and deploy
+
+The GitHub Pages workflow `.github/workflows/irepairlab-bv-pages.yml` runs on
+pushes to `irepairlab-bv`. It builds the BoardRipper lite app, adds the legacy
+viewer under `/legacy/`, and publishes the result. Pages must use
+**GitHub Actions** as its source.
+
+Local build of the main app:
+
+```bash
+cd boardripper/src/frontend
+npm ci
+npm run build:lite        # output: dist-lite/
+```
+
+### Tests
+
+```bash
+cd boardviewer/scripts && npm install
+node formats/selftest.js                    # parser self-tests
+cd ../..
+python3 boardviewer/tests/browser_render_test.py [your.pcb]
+```
+
+`browser_render_test.py` builds the legacy viewer, opens it in headless Chrome
+at desktop and iPad sizes, imports each fixture in `boardviewer/tests/fixtures/`
+(plus any file you pass), and fails if the board is blank or not framed. The
+fixtures are synthetic. Real board files are not stored in this repository.
+
+### Status
+
+- Verified: legacy viewer renders the synthetic XZZ fixtures; the BoardRipper
+  lite build compiles and the root and `/legacy/` pages load with no errors.
+- Not yet verified: the live Pages URL; BoardRipper and the legacy viewer on a
+  real XZZ board; iPad Safari.
+- Known gaps: translation files and code comments still say BoardRipper; the
+  `BOARDRIPPER_TOKEN` environment name is unchanged.
+
 ## Features
 
 - **XZZ `.pcb` parsing:** decrypts supported XZZ boardview files and extracts
@@ -210,15 +262,11 @@ connection alone does not execute the parser or install files on the host.
 ```text
 boardviewer/
 ├── SKILL.md
-└── scripts/
-    ├── parse_pcb.js
-    ├── raw_parser.js
-    ├── part_data_parser.js
-    ├── obdata_parser.js
-    ├── render_layers.html
-    ├── render_layers.css
-    ├── render_layers.js
-    └── package.json
+├── scripts/                 parser, adapters, legacy renderer (render_layers.*)
+├── web/                     legacy iRepairLab viewer, published at /legacy/
+└── tests/                   synthetic XZZ fixtures and browser render test
+boardripper/                 BoardRipper engine (AGPL-3.0), published at the site root
+.github/workflows/           irepairlab-bv-pages.yml (GitHub Pages deploy)
 ```
 
 ## Credits
@@ -229,4 +277,8 @@ reverse-engineering work in
 
 ## Third-party: BoardRipper (AGPL-3.0)
 
-`boardripper/` contains an unmodified copy of [BoardRipper](https://github.com/AlexeyInwerp/BoardRipper) by Alexey Inwerp, licensed under the GNU AGPL-3.0. Its lite build is published with the iRepairLab BV site at `/boardripper/`. See `boardripper/IREPAIRLAB_VENDOR.md` for the upstream commit and license obligations.
+`boardripper/` contains [BoardRipper](https://github.com/AlexeyInwerp/BoardRipper)
+by Alexey Inwerp, licensed under the GNU AGPL-3.0. The iRepairLab BV main app is
+built from it. Changed files, upstream commit, and AGPL obligations are listed in
+`boardripper/IREPAIRLAB_VENDOR.md`. The original `LICENSE` and `THIRD_PARTY.md`
+are kept in `boardripper/`.
