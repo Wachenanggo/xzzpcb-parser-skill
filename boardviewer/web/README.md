@@ -27,3 +27,14 @@ Open the hosted page and choose `parsed.board.json`.
 The GitHub Actions workflow publishes `boardviewer/web/`. The repository administrator must enable GitHub Pages and select **GitHub Actions** as the build/deployment source in Settings → Pages. For a private repository, Pages availability depends on GitHub plan and repository settings.
 
 See root `SPEC.md`, `ARCHITECTURE.md`, `DATA_MODEL.md`, `TEST_PLAN.md` and `STATUS.md`.
+
+
+## Native browser imports
+
+The hosted browser build bundles the existing parser modules and processes files locally in the browser (no board file upload). Current native import targets:
+
+- XZZ `.pcb` (including the parser's supported XOR-obfuscated variant; uses the existing CryptoJS DES path where required).
+- Landrex/TestLink encoded or plain `.brd` and TOPTEST BRD2.
+- GenCAD 1.4 `.cad`.
+
+Normalized board `.json` import remains available. Select one board file per import. Other native formats are not yet exposed in the hosted browser build. The viewer currently plots normalized component/pin positions and the board outline; full copper-track, via, and footprint-layer rendering remains a separate renderer milestone.
