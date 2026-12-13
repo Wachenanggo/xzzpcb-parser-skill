@@ -27,6 +27,21 @@ The legacy renderer consumes the XZZ raw structure (`main_data_block`) and is no
 - [x] Added `boardviewer/web/app.js` — normalized JSON import, component/net lists, search, pin plotting, selection details, pan and zoom.
 - [x] Added `boardviewer/web/README.md` — preview and scope notes.
 - [x] Added `.github/workflows/irepairlab-bv-pages.yml` — GitHub Pages deployment workflow definition.
+- [x] Added `SPEC.md` — product vision, functional requirements, priorities, constraints and acceptance criteria.
+- [x] Added `ARCHITECTURE.md` — existing architecture, target module boundaries and browser parser strategy.
+- [x] Added `DATA_MODEL.md` — documented normalized model fields, validation rules and unresolved schema details.
+- [x] Added `TEST_PLAN.md` — parser, model, browser, viewer, device and release validation plan.
+
+## Documentation authority
+
+- `SPEC.md` defines the intended product and acceptance criteria.
+- `ARCHITECTURE.md` defines current and target technical boundaries.
+- `DATA_MODEL.md` defines the documented parser-to-viewer contract and marks details requiring fixture verification.
+- `TEST_PLAN.md` defines how behavior must be verified.
+- `CLAUDE.md` defines AI-agent working rules.
+- This file records actual progress only.
+
+If these documents differ, do not silently assume implementation is complete. Resolve the discrepancy and update the relevant document.
 
 ## Current capability and limitations
 
