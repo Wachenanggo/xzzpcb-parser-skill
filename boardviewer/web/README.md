@@ -38,3 +38,6 @@ The hosted browser build bundles the existing parser modules and processes files
 - GenCAD 1.4 `.cad`.
 
 Normalized board `.json` import remains available. Select one board file per import. Other native formats are not yet exposed in the hosted browser build. The viewer currently plots normalized component/pin positions and the board outline; full copper-track, via, and footprint-layer rendering remains a separate renderer milestone.
+
+
+Latest renderer update: XZZ imports now retain copper line-segment geometry and the browser canvas draws those segments. Arc, via, pad and footprint rendering remains under active development.
