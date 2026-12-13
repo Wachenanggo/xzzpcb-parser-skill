@@ -226,3 +226,7 @@ boardviewer/
 The decryption and binary parsing approach is based on the open-source
 reverse-engineering work in
 [slimeinacloak/XZZPCB-ImHex](https://github.com/slimeinacloak/XZZPCB-ImHex).
+
+## Third-party: BoardRipper (AGPL-3.0)
+
+`boardripper/` contains an unmodified copy of [BoardRipper](https://github.com/AlexeyInwerp/BoardRipper) by Alexey Inwerp, licensed under the GNU AGPL-3.0. Its lite build is published with the iRepairLab BV site at `/boardripper/`. See `boardripper/IREPAIRLAB_VENDOR.md` for the upstream commit and license obligations.

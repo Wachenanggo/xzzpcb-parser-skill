@@ -118,3 +118,12 @@ Still unverified:
 - [ ] Real iPad Safari on the deployed site.
 - [ ] Large-board performance.
 - Known UX issue: the layer renderer's floating control panel covers part of the board on tablet widths.
+
+## BoardRipper vendored (2026-12-13)
+
+- Owner decision: copy BoardRipper in full and comply with AGPL-3.0.
+- `boardripper/` = all 1,157 tracked files of upstream commit `87b5875` (v0.55.0), unmodified. Notes and obligations: `boardripper/IREPAIRLAB_VENDOR.md`.
+- Pages workflow builds the lite app (`npm run build:lite`) and publishes it at `<site>/boardripper/`; the iRepairLab BV top bar links to it, and a footer links to the AGPL source.
+- Verified locally: lite build succeeds (Node 22); the iRepairLab BV page opens BoardRipper from the new button.
+- Not yet verified: BoardRipper with a real XZZ board (it rejected the minimal synthetic fixture: "contains no parts or outline"); the deployed `/boardripper/` URL; iPad Safari.
+- Not done yet: merging BoardRipper's renderer/features into the iRepairLab BV app itself (it runs as a separate page).

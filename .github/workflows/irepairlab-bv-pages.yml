@@ -9,6 +9,7 @@ on:
       - "boardviewer/scripts/raw_parser.js"
       - "boardviewer/scripts/part_data_parser.js"
       - "boardviewer/scripts/obdata_parser.js"
+      - "boardripper/src/frontend/**"
       - ".github/workflows/irepairlab-bv-pages.yml"
   workflow_dispatch:
 permissions:
@@ -43,6 +44,17 @@ jobs:
           cp boardviewer/scripts/raw_parser.js boardviewer/web/raw_parser.js
           cp boardviewer/scripts/part_data_parser.js boardviewer/web/part_data_parser.js
           cp boardviewer/scripts/obdata_parser.js boardviewer/web/obdata_parser.js
+      - name: Set up Node for BoardRipper
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build BoardRipper lite (AGPL-3.0, vendored in boardripper/)
+        working-directory: boardripper/src/frontend
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build:lite
+          rm -rf ../../../boardviewer/web/boardripper
+          cp -r dist-lite ../../../boardviewer/web/boardripper
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
