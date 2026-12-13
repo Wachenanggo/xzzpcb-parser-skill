@@ -114,7 +114,8 @@ function buildBoard(raw) {
   let outline = [];
   if (loops.length) outline = loops.reduce((a, b) => (loopArea(b) > loopArea(a) ? b : a));
 
-  const bounds = boundsOf(pins.concat(outline));
+  const traces = (raw.traces || []).map(t => ({ layer: t.layer, net: t.net || "", x1: t.x1 * s, y1: t.y1 * s, x2: t.x2 * s, y2: t.y2 * s, width: t.width != null ? Math.abs(t.width * s) : undefined }));
+  const bounds = boundsOf(pins.concat(outline, traces.flatMap(t => [{x:t.x1,y:t.y1},{x:t.x2,y:t.y2}])));
   const netArr = [...nets.entries()]
     .map(([name, pinIds]) => ({ name, pinIds }))
     .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
@@ -127,6 +128,7 @@ function buildBoard(raw) {
     pins,
     nets: netArr,
     outline,
+    traces,
     cutouts: loops.length > 1 ? loops.length - 1 : 0,
     bounds,
     warnings: raw.warnings || [],
