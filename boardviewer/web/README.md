@@ -50,3 +50,8 @@ The main workbench now includes a **Full layer view** toggle in the top bar. It 
 ## ImHex JSON routing in the main workbench
 
 The main **Open board files** action now detects ImHex XZZPCB JSON by its `main_data_block` array and sends it directly to the integrated full-layer renderer. Normalized JSON continues to load in the component/net explorer. This avoids passing ImHex's raw block structure to the normalized-JSON loader. The renderer reports when the selected JSON contains no drawable SEGMENT, ARC, VIA or DATA records.
+
+
+## Raw XZZ PCB goes to the ImHex layer renderer
+
+The main **Open board files** action routes raw `.pcb` files directly through the existing `RawPCBParser` in the integrated full-layer renderer. It no longer sends XZZ `.pcb` files only through the normalized component/net parser. ImHex JSON exports (identified by `main_data_block`) also load in that same renderer. Normalized JSON and other supported formats retain their existing import path.
