@@ -104,6 +104,7 @@ function parse(bytes) {
   const parts = [];
   const pins = [];
   const edgeSegments = [];
+  const traces = [];
   let partSeq = 0;
 
   for (const blk of data.main_data_block || []) {
@@ -138,9 +139,10 @@ function parse(bytes) {
           voltage: r ? r.voltage : undefined,
         });
       }
-    } else if ("SEGMENT" in blk && blk.SEGMENT.layer === OUTLINE_LAYER) {
+    } else if ("SEGMENT" in blk) {
       const s = blk.SEGMENT;
-      edgeSegments.push({ a: { x: s.x1, y: s.y1 }, b: { x: s.x2, y: s.y2 } });
+      if (s.layer === OUTLINE_LAYER) edgeSegments.push({ a: { x: s.x1, y: s.y1 }, b: { x: s.x2, y: s.y2 } });
+      else traces.push({ layer: s.layer, x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2, net: netMap[String(s.trace_net_index)] || "" });
     } else if ("ARC" in blk && blk.ARC.layer === OUTLINE_LAYER) {
       for (const seg of arcSegments(blk.ARC)) edgeSegments.push(seg);
     }
@@ -157,6 +159,7 @@ function parse(bytes) {
     parts,
     pins,
     outlines,
+    traces,
     warnings,
   });
 }
