@@ -89,3 +89,7 @@ Repository metadata reported the repository as private. If Pages setup remains u
 - [x] Integrated the full-layer renderer into the main iRepairLab BV workbench with in-app view switching.
 - [x] Preserved the existing normalized/native parser explorer as the Board explorer view.
 - [ ] Unify board-file import between the explorer and full-layer renderer; add `.obdata` companion-file association.
+
+- [x] Main workbench detects ImHex XZZPCB JSON (`main_data_block`) and routes it to the integrated full-layer renderer.
+- [x] Normalized JSON import remains routed to the component/net explorer.
+- [ ] Validate the ImHex import with a real exported JSON fixture and unify companion `.obdata` import.
