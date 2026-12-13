@@ -18,7 +18,7 @@
  $("board-file").addEventListener("change",async e=>{
   const files=Array.from(e.target.files||[]);if(!files.length)return;
   const jsonFile=files.find(f=>f.name.toLowerCase().endsWith(".json"));
-  const boardFile=files.find(f=>/\\.(pcb|brd|cad)$/i.test(f.name));
+  const boardFile=files.find(f=>/\.(pcb|brd|cad)$/i.test(f.name));
   try {
    if(jsonFile){load(JSON.parse(await jsonFile.text()),jsonFile.name);if(boardFile)notice("Loaded normalized JSON. Native file was not processed in this import.");}
    else {
