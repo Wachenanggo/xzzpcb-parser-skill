@@ -1,15 +1,15 @@
-<!-- i18n: translated from instructions.md @74071e32c20c; machine translation, not yet vetted -->
+<!-- i18n: translated from instructions.md @12f568ecb00d; machine translation, not yet vetted -->
 
 # Erste Schritte
 
-BoardRipper zeigt ein Boardview und den zugehörigen Schaltplan als PDF
+iRepairLab BV zeigt ein Boardview und den zugehörigen Schaltplan als PDF
 nebeneinander. Einen Abschnitt anklicken, um ihn aufzuklappen. **?** zeigt die
 Tastenkürzel.
 
 <!-- docker-only -->
 ## In Docker betreiben (empfohlen)
 
-BoardRipper ist für einen Docker-Container auf einem NAS oder Arbeitsplatzrechner
+iRepairLab BV ist für einen Docker-Container auf einem NAS oder Arbeitsplatzrechner
 gedacht. Es durchsucht die eingebundenen Platinen-Ordner und baut daraus eine
 Bibliothek aller gefundenen Boards und PDFs. Von Hand muss nichts importiert
 werden.

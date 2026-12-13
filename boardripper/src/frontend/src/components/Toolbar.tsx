@@ -46,7 +46,7 @@ function DownloadOfflineButton() {
     <a
       className="toolbar-btn"
       href="./boardripper-lite.html"
-      download="boardripper-lite.html"
+      download="irepairlab-bv-offline.html"
       data-testid="download-offline"
       title={t('toolbar.offlineCopy.title', 'Download iRepairLab BV as a single offline HTML file — save it to your computer and open it in any browser, no internet needed.')}
       style={{ display: 'inline-flex', alignItems: 'center', gap: 5, textDecoration: 'none' }}

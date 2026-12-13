@@ -1,50 +1,44 @@
 {
   "about.author": {
     "state": "machine",
-    "src": "39bce71c",
-    "at": "2026-12-08",
+    "src": "46f5353a",
+    "at": "2026-12-14",
     "by": "manual:claude-opus-5.5-session"
   },
   "about.button": {
     "state": "machine",
-    "src": "a0ad431c",
-    "at": "2026-12-08",
-    "by": "manual:claude-opus-5.5-session"
-  },
-  "about.donate": {
-    "state": "machine",
-    "src": "fd1482ea",
+    "src": "092f2e55",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
   "about.intro": {
     "state": "machine",
-    "src": "051fcd2f",
-    "at": "2026-12-08",
+    "src": "32ed652e",
+    "at": "2026-12-14",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "about.irepairlabSource": {
+    "state": "machine",
+    "src": "8b005b06",
+    "at": "2026-12-14",
     "by": "manual:claude-opus-5.5-session"
   },
   "about.source": {
     "state": "machine",
-    "src": "6da13add",
-    "at": "2026-12-08",
-    "by": "manual:claude-opus-5.5-session"
-  },
-  "about.support": {
-    "state": "machine",
-    "src": "7ad36dae",
-    "at": "2026-12-08",
+    "src": "5e186881",
+    "at": "2026-12-14",
     "by": "manual:claude-opus-5.5-session"
   },
   "about.title": {
     "state": "machine",
-    "src": "306535e6",
+    "src": "4f1201f9",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
   "about.website": {
     "state": "machine",
-    "src": "2e8a57cc",
-    "at": "2026-12-08",
+    "src": "844a394c",
+    "at": "2026-12-14",
     "by": "manual:claude-opus-5.5-session"
   },
   "assistant.approve.aPart": {
@@ -157,7 +151,7 @@
   },
   "assistant.error.connectionLost": {
     "state": "machine",
-    "src": "0a350e6d",
+    "src": "c890a855",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -175,7 +169,7 @@
   },
   "assistant.error.unreachable": {
     "state": "machine",
-    "src": "25b36587",
+    "src": "0f844a5f",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -199,7 +193,7 @@
   },
   "assistant.noBackend.intro": {
     "state": "machine",
-    "src": "84a51229",
+    "src": "60bf9d8b",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -259,7 +253,7 @@
   },
   "assistant.setup.addressNote": {
     "state": "machine",
-    "src": "4919b738",
+    "src": "29a555ee",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -307,7 +301,7 @@
   },
   "assistant.setup.keyStored": {
     "state": "machine",
-    "src": "930a0e64",
+    "src": "3cccddea",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -367,7 +361,7 @@
   },
   "assistant.setup.subscriptions": {
     "state": "machine",
-    "src": "97d8fa2d",
+    "src": "a0e8ad73",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -769,7 +763,7 @@
   },
   "correct.privacy": {
     "state": "machine",
-    "src": "cec78a89",
+    "src": "69d24570",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -1177,7 +1171,7 @@
   },
   "drop.ignoredUnsupported": {
     "state": "machine",
-    "src": "9aaa0db7",
+    "src": "3a610a22",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -1267,7 +1261,7 @@
   },
   "error.root.title": {
     "state": "machine",
-    "src": "6f5df3a9",
+    "src": "bf16f408",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -1297,7 +1291,7 @@
   },
   "firstRun.intro": {
     "state": "machine",
-    "src": "c3d04129",
+    "src": "8307d545",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -1423,7 +1417,7 @@
   },
   "folderLibrary.empty.text": {
     "state": "machine",
-    "src": "80576100",
+    "src": "30ab5e6b",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -1447,7 +1441,7 @@
   },
   "folderLibrary.note.handle": {
     "state": "machine",
-    "src": "25698b6a",
+    "src": "86fcdbf2",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -1507,7 +1501,7 @@
   },
   "folderLibrary.reconnect.title": {
     "state": "machine",
-    "src": "b6a2a8d2",
+    "src": "3c9c5ea5",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -1615,7 +1609,7 @@
   },
   "fzKey.intro": {
     "state": "machine",
-    "src": "1c56640c",
+    "src": "ea3898ef",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -1693,7 +1687,7 @@
   },
   "fzKey.whyBody2": {
     "state": "machine",
-    "src": "036e4808",
+    "src": "de0ce2c5",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -2159,6 +2153,12 @@
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
+  "home.display.title": {
+    "state": "machine",
+    "src": "ca8edac5",
+    "at": "2026-12-14",
+    "by": "manual:claude-opus-5.5-session"
+  },
   "home.hdr.detected": {
     "state": "machine",
     "src": "8f798656",
@@ -2207,6 +2207,12 @@
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
+  "home.hero.lede": {
+    "state": "machine",
+    "src": "3ad003d3",
+    "at": "2026-12-14",
+    "by": "manual:claude-opus-5.5-session"
+  },
   "home.language.hintEn": {
     "state": "machine",
     "src": "12e46024",
@@ -2227,7 +2233,7 @@
   },
   "home.language.note": {
     "state": "machine",
-    "src": "400ea0ea",
+    "src": "6d89b417",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -2245,8 +2251,8 @@
   },
   "home.lite.note": {
     "state": "machine",
-    "src": "20fc7606",
-    "at": "2026-12-08",
+    "src": "786fff91",
+    "at": "2026-12-14",
     "by": "manual:claude-opus-5.5-session"
   },
   "home.lite.open": {
@@ -2347,7 +2353,7 @@
   },
   "home.stats.backendUnreachable": {
     "state": "machine",
-    "src": "4f3354b0",
+    "src": "c55b309f",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -3427,7 +3433,7 @@
   },
   "library.notice.backendDown": {
     "state": "machine",
-    "src": "d745e44e",
+    "src": "c0277b7b",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -3625,7 +3631,7 @@
   },
   "library.pdfSearch.reason.noServer": {
     "state": "machine",
-    "src": "3425aca2",
+    "src": "eac7bf63",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -4255,19 +4261,19 @@
   },
   "mcpClients.how.all": {
     "state": "machine",
-    "src": "ac3c3b62",
+    "src": "3b0a3a12",
     "at": "2026-12-09",
     "by": "manual:unknown"
   },
   "mcpClients.how.chatgpt": {
     "state": "machine",
-    "src": "615d5d41",
+    "src": "7f5a0792",
     "at": "2026-12-09",
     "by": "manual:unknown"
   },
   "mcpClients.how.claudeAi": {
     "state": "machine",
-    "src": "33c6f008",
+    "src": "61706191",
     "at": "2026-12-09",
     "by": "manual:unknown"
   },
@@ -7873,7 +7879,7 @@
   },
   "settings.integrations.cred.assistant": {
     "state": "machine",
-    "src": "85581189",
+    "src": "1d1a1bf4",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -7993,7 +7999,7 @@
   },
   "settings.integrations.intro": {
     "state": "machine",
-    "src": "8c01b063",
+    "src": "cda08757",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -8053,7 +8059,7 @@
   },
   "settings.integrations.pairUnreachable": {
     "state": "machine",
-    "src": "c2555482",
+    "src": "f2676623",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -8155,7 +8161,7 @@
   },
   "settings.integrations.unreachable": {
     "state": "machine",
-    "src": "25b36587",
+    "src": "0f844a5f",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -9199,7 +9205,7 @@
   },
   "settings.netLines.schemeNote": {
     "state": "machine",
-    "src": "44db522e",
+    "src": "4bd5896f",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -9247,7 +9253,7 @@
   },
   "settings.obd.intro": {
     "state": "machine",
-    "src": "159d3e6d",
+    "src": "dfe0f224",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -11353,7 +11359,7 @@
   },
   "settings.theme.confirmDeleteCustom": {
     "state": "machine",
-    "src": "d61f5a4a",
+    "src": "47cc82c1",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -13255,7 +13261,7 @@
   },
   "sidebar.revisions.bomHelp": {
     "state": "machine",
-    "src": "aaf17dc4",
+    "src": "12670700",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -14029,8 +14035,8 @@
   },
   "status.idle": {
     "state": "machine",
-    "src": "6c2f7bc9",
-    "at": "2026-12-08",
+    "src": "2558bb1c",
+    "at": "2026-12-14",
     "by": "manual:claude-opus-5.5-session"
   },
   "status.nails": {
@@ -14071,7 +14077,7 @@
   },
   "status.version.title": {
     "state": "machine",
-    "src": "a6c2a879",
+    "src": "e594f427",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -14551,7 +14557,7 @@
   },
   "toast.staleBuild": {
     "state": "machine",
-    "src": "4e53bb96",
+    "src": "d0e9ef68",
     "at": "2026-12-09",
     "by": "manual:unknown"
   },
@@ -14689,7 +14695,7 @@
   },
   "toolbar.offlineCopy.title": {
     "state": "machine",
-    "src": "84978584",
+    "src": "95c775a4",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -15673,7 +15679,7 @@
   },
   "update.progress.restarting": {
     "state": "machine",
-    "src": "1f62ee3f",
+    "src": "65a2973f",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -15685,7 +15691,7 @@
   },
   "update.readyBody": {
     "state": "machine",
-    "src": "c5f17106",
+    "src": "29cdc0cc",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -15721,7 +15727,7 @@
   },
   "update.swReady": {
     "state": "machine",
-    "src": "428572b3",
+    "src": "f4424e57",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -16015,7 +16021,7 @@
   },
   "welcome.momentum.title": {
     "state": "machine",
-    "src": "538e4bae",
+    "src": "db2675c8",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -16075,7 +16081,7 @@
   },
   "welcome.title": {
     "state": "machine",
-    "src": "80043201",
+    "src": "3b631e60",
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },

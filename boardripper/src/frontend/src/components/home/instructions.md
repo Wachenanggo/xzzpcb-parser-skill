@@ -1,12 +1,12 @@
 # Getting started
 
-BoardRipper shows a boardview and its schematic PDF side by side. Click a
+iRepairLab BV shows a boardview and its schematic PDF side by side. Click a
 section to open it. Press **?** for the keyboard shortcuts.
 
 <!-- docker-only -->
 ## Run it in Docker (recommended)
 
-BoardRipper is made to run in a Docker container on a NAS or a workstation. It
+iRepairLab BV is made to run in a Docker container on a NAS or a workstation. It
 scans the mounted board folders and builds a library of every board and PDF it
 finds. Nothing has to be imported by hand.
 

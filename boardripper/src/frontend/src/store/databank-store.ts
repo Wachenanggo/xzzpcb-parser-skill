@@ -910,7 +910,7 @@ class DatabankStore extends Emitter {
       return await res.json();
     } catch {
       if (!this._backendWarned && !settling) {
-        log.scan.warn('Backend unavailable — is the BoardRipper server running? (dev: go backend on :1336)');
+        log.scan.warn('Backend unavailable — is the iRepairLab BV server running? (dev: go backend on :1336)');
         this._backendWarned = true;
       }
       this._setBackendState('down');

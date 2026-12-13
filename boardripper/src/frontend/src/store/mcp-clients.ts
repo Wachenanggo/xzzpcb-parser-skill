@@ -55,13 +55,13 @@ export const CLIENT_RECIPES: ClientRecipe[] = [
   { id: 'lmstudio', label: 'LM Studio', sub: msg('mcpClients.sub.oneClickLocalModels', 'one click · local models'), group: 'desktop', method: 'deeplink', tools: EDITOR_TOOLS, verify: true,
     how: msg('mcpClients.how.lmstudio', 'Opens LM Studio and adds the server. If nothing opens, paste the snippet into LM Studio’s mcp.json.') },
   { id: 'all', label: msg('mcpClients.label.all', 'All on this computer'), sub: msg('mcpClients.sub.needsNodeJs', 'needs Node.js'), group: 'desktop', method: 'command',
-    how: msg('mcpClients.how.all', 'add-mcp finds the assistants installed on this computer (Claude Code, Claude Desktop, Codex, Cursor, Gemini CLI, Goose, Copilot CLI, OpenCode, VS Code, Zed) and adds BoardRipper to each.') },
+    how: msg('mcpClients.how.all', 'add-mcp finds the assistants installed on this computer (Claude Code, Claude Desktop, Codex, Cursor, Gemini CLI, Goose, Copilot CLI, OpenCode, VS Code, Zed) and adds iRepairLab BV to each.') },
   { id: 'other', label: /* i18n: tile for any other AI client not listed */ msg('mcpClients.label.other', 'Other'), sub: msg('mcpClients.sub.urlHeader', 'URL + header'), group: 'editor', method: 'snippet',
     how: msg('mcpClients.how.other', 'Any client that speaks MCP over Streamable HTTP.') },
   { id: 'chatgpt', label: 'ChatGPT', sub: msg('mcpClients.sub.remoteAccess', 'remote access'), group: 'cloud', method: 'remote',
     how: msg('mcpClients.how.chatgpt', 'ChatGPT connects from OpenAI’s servers on the internet, so it cannot reach iRepairLab BV on your network. This needs a public HTTPS address, which iRepairLab BV does not set up yet.') },
   { id: 'claude-ai', label: 'claude.ai', sub: msg('mcpClients.sub.webAndMobile', 'web and mobile'), group: 'cloud', method: 'remote',
-    how: msg('mcpClients.how.claudeAi', 'claude.ai connects from Anthropic’s servers on the internet, so it cannot reach BoardRipper on your network. Use Claude Desktop or Claude Code on this network instead.') },
+    how: msg('mcpClients.how.claudeAi', 'claude.ai connects from Anthropic’s servers on the internet, so it cannot reach iRepairLab BV on your network. Use Claude Desktop or Claude Code on this network instead.') },
 ];
 
 export interface RecipeContext {

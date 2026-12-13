@@ -1,15 +1,15 @@
-<!-- i18n: translated from instructions.md @74071e32c20c; machine translation, not yet vetted -->
+<!-- i18n: translated from instructions.md @12f568ecb00d; machine translation, not yet vetted -->
 
 # Primeros pasos
 
-BoardRipper muestra un boardview y su esquemático en PDF uno al lado del otro.
+iRepairLab BV muestra un boardview y su esquemático en PDF uno al lado del otro.
 Haga clic en una sección para abrirla. Pulse **?** para ver los atajos de
 teclado.
 
 <!-- docker-only -->
 ## Ejecutarlo en Docker (recomendado)
 
-BoardRipper está pensado para ejecutarse en un contenedor Docker en un NAS o una
+iRepairLab BV está pensado para ejecutarse en un contenedor Docker en un NAS o una
 estación de trabajo. Escanea las carpetas de placas montadas y crea una
 biblioteca con todas las placas y PDF que encuentra. No hay que importar nada a
 mano.

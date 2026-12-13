@@ -58,7 +58,7 @@ export function StatusBar() {
           )}
         </>
       ) : (
-        <span>{t('status.idle', 'iRepairLab BV v{version} — Supports {formats} formats. Built on BoardRipper by RipperDoc (AGPL-3.0)', { version: __APP_VERSION__, formats: getAllExtensions().join(', ') })}</span>
+        <span title={getAllExtensions().join(' ')}>{t('status.idle', 'iRepairLab BV v{version}', { version: __APP_VERSION__ })}</span>
       )}
       {mem && (
         <>

@@ -1,14 +1,14 @@
-<!-- i18n: translated from instructions.md @74071e32c20c; machine translation, not yet vetted -->
+<!-- i18n: translated from instructions.md @12f568ecb00d; machine translation, not yet vetted -->
 
 # Начало работы
 
-BoardRipper показывает бордвью и его схему в PDF рядом друг с другом. Щёлкните
+iRepairLab BV показывает бордвью и его схему в PDF рядом друг с другом. Щёлкните
 раздел, чтобы открыть его. **?** — список сочетаний клавиш.
 
 <!-- docker-only -->
 ## Запуск в Docker (рекомендуется)
 
-BoardRipper рассчитан на работу в Docker-контейнере на NAS или рабочем
+iRepairLab BV рассчитан на работу в Docker-контейнере на NAS или рабочем
 компьютере. Он сканирует подключённые папки с платами и собирает библиотеку
 из всех найденных бордвью и PDF. Ничего не нужно импортировать вручную.
 

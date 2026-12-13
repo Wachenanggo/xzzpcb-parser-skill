@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import irepairlabLogo from '../../assets/irepairlab-logo.png';
 import { useT, useLanguage } from '../../i18n/react';
 import { msg, fmtRelative, fmtNumber, type MessageRef, LANGUAGES, setLanguage } from '../../i18n';
 import { useDatabank } from '../../hooks/useDatabank';
@@ -33,7 +34,6 @@ import {
   loadScrollBindings, saveScrollBindings, sameScrollBindings, nextAction, boardScrollBindings, boardScrollSettings,
   type ScrollBindings, type ScrollSlot, type BoardScrollSettings,
 } from '../../store/scroll-bindings';
-import { sessionRant } from './rants';
 import { renderMarkdown } from './markdown';
 import instructionsMd from './instructions.md?raw';
 import { hdrTileUrl } from '../../renderer/hdr-selection-outline';
@@ -234,12 +234,19 @@ function CollapsibleCard({
 // Banner + rant
 // ─────────────────────────────────────────────────────────────
 
+// iRepairLab BV: the shop's own logo is the one bold element on this page;
+// everything else stays quiet so the Open buttons right below it are the
+// obvious next step.
 function Banner() {
+  const t = useT();
   return (
-    <header className="home-banner">
-      {/* The retro BBS greeting stays English in every language, odd grammar included. */}
-      <h1 className="home-banner-title" translate="no">{'***WELCOME TO IREPAIRLAB BV***'}</h1>
-      <p className="home-banner-rant">{sessionRant}</p>
+    <header className="home-hero">
+      <h1 className="home-hero-title">
+        <img className="home-hero-logo" src={irepairlabLogo} alt="iRepairLab BV" width={520} height={139} />
+      </h1>
+      <p className="home-hero-lede">
+        {t('home.hero.lede', 'Boardview for logic-board repair. Open a board and its schematic side by side, trace nets and check diode readings.')}
+      </p>
     </header>
   );
 }
@@ -300,7 +307,7 @@ function LiteOpenCard() {
     }
   };
   return (
-    <section className="home-card home-open-card" data-testid="home-open-card">
+    <section className="home-open-card" data-testid="home-open-card">
       <div className="home-open-actions">
         <button type="button" className="home-open-btn home-open-btn-primary" onClick={openPicker} data-testid="home-open-btn">
           <IconUpload size={18} stroke={1.75} /> {t('home.lite.open', 'Open a board or PDF')}
@@ -311,7 +318,7 @@ function LiteOpenCard() {
         </button>
       </div>
       <p className="home-open-note">
-        {t('home.lite.note', 'Everything runs in this browser tab. Nothing is uploaded. Pick a board and its schematic PDF together and both open side by side.')}
+        {t('home.lite.note', 'Files open on this device and are never uploaded. Pick a board and its PDF together to open both.')}
       </p>
     </section>
   );
@@ -1164,19 +1171,20 @@ function ShortcutList() {
 // Footer
 // ─────────────────────────────────────────────────────────────
 
+declare const __APP_VERSION__: string;
+
+// Legal notice (AGPL-3.0 §5d): name, licence, and where the source is — ours
+// and the upstream project this is built on.
 function Footer() {
-  const state = useUpdateState();
   return (
     <footer className="home-footer" translate="no">
-      iRepairLab BV {state.current_version} · AGPL-3.0 ·{' '}
-      <a
-        href="https://github.com/alexeyinwerp/boardripper"
-        target="_blank"
-        rel="noreferrer"
-        className="home-footer-link"
-        translate="no"
-      >
-        GitHub
+      iRepairLab BV v{__APP_VERSION__} · AGPL-3.0 ·{' '}
+      <a href="https://github.com/Wachenanggo/xzzpcb-parser-skill/tree/irepairlab-bv" target="_blank" rel="noreferrer" className="home-footer-link">
+        Source
+      </a>
+      {' '}· based on{' '}
+      <a href="https://github.com/AlexeyInwerp/BoardRipper" target="_blank" rel="noreferrer" className="home-footer-link">
+        BoardRipper
       </a>
     </footer>
   );
@@ -1224,6 +1232,24 @@ function HomeLanguageCard() {
   );
 }
 
+// Language, scale and rendering quality: set once, rarely touched again, so
+// they live in one closed section instead of standing between the user and
+// the Open button.
+function DisplaySettings() {
+  const t = useT();
+  return (
+    <CollapsibleCard id="display-settings" title={t('home.display.title', 'Display and performance')} defaultCollapsed>
+      <div className="home-ui-scale-row">
+        <HomeLanguageCard />
+        <InterfaceScaleSlider />
+        <QualityPresetCard />
+        <PdfQualityCard />
+        <HdrGlowCard />
+      </div>
+    </CollapsibleCard>
+  );
+}
+
 export function HomeBackdrop() {
   // The tab count only — not the whole board snapshot, which re-rendered
   // this hidden page (and re-parsed its Markdown) on every board change.
@@ -1237,17 +1263,12 @@ export function HomeBackdrop() {
       <div className="home-backdrop-scroll">
         <div className="home-backdrop-inner">
           <Banner />
-          <div className="home-ui-scale-row">
-            <HomeLanguageCard />
-            <InterfaceScaleSlider />
-            <QualityPresetCard />
-            <PdfQualityCard />
-            <HdrGlowCard />
-          </div>
           {isLiteBuild() && <LiteOpenCard />}
           <Instructions />
           <QuickSettings />
-          <LatestUpdate />
+          <DisplaySettings />
+          {/* Release notes need the update server; the browser build has none. */}
+          {!isLiteBuild() && <LatestUpdate />}
           <ShortcutList />
           <Footer />
         </div>

@@ -163,7 +163,7 @@ const DARK_UI: Theme['ui'] = {
 export const THEMES: Record<string, Theme> = {
   default: {
     id: 'default',
-    label: 'BoardRipper Default',
+    label: 'iRepairLab BV Default',
     // Note for future palette work: avoid AI-cliché colour schemes —
     // saturated cyan-blue dashboards and warm amber/orange "cyberpunk"
     // accents are both visually generic now. When picking a new default
@@ -453,7 +453,7 @@ export function themeDisplayName(theme: Pick<Theme, 'id' | 'label'>): MessageRef
 }
 
 export const ACCENT_PRESETS: ReadonlyArray<{ hex: string; label: string }> = [
-  { hex: '#4a9eff', label: 'BoardRipper default' },
+  { hex: '#4a9eff', label: 'iRepairLab BV default' },
   // Pantone Bright Red C — the canonical post-2002 Atari Fuji red.
   { hex: '#e5141e', label: 'ATARI Red (Pantone Bright Red C)' },
   // Atari 2600 silver-label rainbow stripe (1983) — five-bar packaging

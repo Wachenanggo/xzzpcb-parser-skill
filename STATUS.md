@@ -21,7 +21,7 @@ Last updated: 2026-12-13 · Branch: `irepairlab-bv` · History: `git log`
 
 ## Known gaps
 
-- Main app: translation files and code comments still say "BoardRipper"; internal `BOARDRIPPER_TOKEN` name unchanged.
+- Main app: code comments, internal storage keys and the `BOARDRIPPER_TOKEN` name still say BoardRipper (not visible to users). New translations are machine-made, not reviewed.
 - Legacy viewer: floating control panel covers part of the board on tablets.
 - The repository's own code (outside `boardripper/`) has no license file.
 

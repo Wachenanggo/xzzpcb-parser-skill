@@ -64,9 +64,31 @@ Changes:
 - Service worker: `/legacy/` excluded from the navigation fallback.
 
 Not yet changed (known gaps):
-- Translation files (`src/i18n`, about 214 strings) still say BoardRipper in some languages.
 - Code comments and the internal `BOARDRIPPER_TOKEN` environment variable (AI assistant connector) keep the old name.
-- Upstream "Vibecoded"/RipperDoc credit remains in the status bar, as attribution.
+- Upstream author credit is kept in the About box and footer (AGPL legal notice).
+
+### Home screen, logo and naming (2026-12-14)
+
+- Logo and icons: `public/logo.svg`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`,
+  `icon-512-maskable.png` replaced with the iRepairLab "iR" monogram; new
+  `src/assets/irepairlab-logo.png` (iRepairLab logo, owned by iRepairLab, not AGPL-licensed artwork from upstream).
+- `src/components/home/HomeBackdrop.tsx`: retro ASCII banner and random rants replaced by the
+  iRepairLab logo and a one-line description; Open buttons moved directly under it; language,
+  scale and quality cards folded into a closed "Display and performance" section; release-notes
+  card hidden in the browser build (it needs the update server); footer shows the AGPL notice
+  with links to this source and to upstream BoardRipper.
+- `src/components/home/rants.ts`: removed (only used by the old banner).
+- `src/index.css`: hero styles replace banner styles; Open card frame removed.
+- "BoardRipper" replaced by "iRepairLab BV" in all user-visible text: source strings,
+  `src/i18n/locales/*.json` (+ `*.state.json` fingerprints), `instructions*.md`, theme names.
+  Kept on purpose: the upstream author credit in the About box (`about.author`) and the
+  upstream links, which are the AGPL legal notices. Code comments, internal storage keys and
+  file names are unchanged.
+- Status bar: shows only "iRepairLab BV v{version}" (format list moved to its tooltip).
+- Toolbar "Offline copy": saved file is named `irepairlab-bv-offline.html`; the Pages workflow
+  now builds the offline file so the button works.
+- New translation keys (de/es/ru/zh-CN, machine-translated): `about.irepairlabSource`,
+  `home.display.title`, `home.hero.lede`; removed keys `about.donate`, `about.support`.
 
 ## Removed from upstream (2026-12-13)
 

@@ -49,8 +49,11 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm run build:lite
+          npm run build:offline
           rm -rf ../../../dist-site
           cp -r dist-lite ../../../dist-site
+          # The toolbar's "Offline copy" button downloads this single-file build.
+          cp dist-offline/boardripper-lite.html ../../../dist-site/boardripper-lite.html
       - name: Add legacy XZZ viewer under /legacy/
         run: |
           mkdir -p dist-site/legacy

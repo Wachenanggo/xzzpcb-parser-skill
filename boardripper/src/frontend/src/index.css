@@ -7594,32 +7594,28 @@ body {
   gap: 28px;
 }
 
-/* --- Banner --- */
-.home-banner {
-  text-align: center;
-  padding: 16px 0 4px;
+/* --- Hero (iRepairLab BV) ---
+   Left-aligned: logo, one line of purpose, then the Open buttons with no card
+   frame around them. The logo is the only loud thing on the page. */
+.home-hero {
+  padding: 40px 0 0;
 }
-.home-banner-title {
-  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  font-size: clamp(1.2rem, 3.2vw, 2rem);
-  font-weight: 700;
-  color: var(--text-primary);
-  letter-spacing: 0.04em;
-  margin-bottom: 12px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.home-hero-title {
+  margin: 0;
+  line-height: 0;
 }
-.home-banner-rant {
+.home-hero-logo {
+  display: block;
+  width: min(520px, 100%);
+  height: auto;
+}
+.home-hero-lede {
+  margin: 18px 0 0;
+  max-width: 60ch;
   color: var(--text-secondary);
-  font-size: 0.82rem;
-  line-height: 1.55;
-  font-style: italic;
-  max-width: 680px;
-  margin: 0 auto;
-  opacity: 0.75;
+  font-size: 1rem;
+  line-height: 1.5;
 }
-
 
 /* --- Card shell --- */
 .home-card {
@@ -7629,7 +7625,7 @@ body {
   padding: 18px 22px;
 }
 /* Lite build front door — see LiteOpenCard in HomeBackdrop.tsx. */
-.home-open-card { border-color: var(--accent); }
+.home-open-card { margin-top: -8px; }
 .home-open-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .home-open-btn {
   display: inline-flex;
