@@ -2,101 +2,74 @@
 
 Last updated: 2026-12-13  
 Active development branch: `irepairlab-bv`  
-Production baseline: `main` (do not modify as part of this work)
+Production baseline: `main` (do not modify during feature development)
 
 ## Mission
 
-Build an independently controlled, browser-based boardview application named **iRepairLab BV** for electronics and motherboard repair. It should become a practical alternative to the current third-party boardview viewer, with reliable board import, fast rendering, component/net navigation, and repair-focused inspection.
+Build an independently controlled, browser-based boardview workbench for electronics and motherboard repair.
 
-## Current repository foundation
+## Completed repository foundation
 
-The existing `boardviewer/` skill already includes:
-- A multi-format detection and parsing entry point: `boardviewer/scripts/parse_board.js`.
-- Format adapters under `boardviewer/scripts/formats/`.
-- A normalized board model containing format, units, bounds, outline, components, pins, nets and warnings.
-- A legacy XZZ-specific interactive viewer: `boardviewer/scripts/render_layers.html`, `render_layers.js`, and `render_layers.css`.
-- XZZ raw parsing/enrichment modules and a charging-sequence helper.
+- [x] Existing multi-format Node.js parser and format adapters retained.
+- [x] Existing XZZ-specific legacy renderer retained.
+- [x] Browser app shell and normalized-JSON viewer.
+- [x] Viewer hardened for optional coordinate bounds and outline point forms, safer text rendering, warning notices and touch pointer lifecycle.
+- [x] Mobile/tablet layout and accessible labels improved.
+- [x] GitHub Pages workflow configured to request site enablement.
+- [x] Product specification, architecture, data model and test plan documented.
+- [x] Public reference audit of TRACE Boardviewer and XZZPCB-ImHex recorded.
 
-The legacy renderer consumes the XZZ raw structure (`main_data_block`) and is not yet a general renderer for the normalized model. Preserve it until the new viewer is validated.
+## Current viewer scope
 
-## Work completed on `irepairlab-bv`
+**Implemented:** static browser viewer for normalized JSON; component/net search; pin and component position plotting; selection details; stored diode/voltage fields when present; pan, zoom and fit-to-board.
 
-- [x] Created the `irepairlab-bv` development branch from the previous viewer-development branch.
-- [x] Added `boardviewer/web/index.html` — iRepairLab BV browser shell.
-- [x] Added `boardviewer/web/styles.css` — responsive dark workbench styling.
-- [x] Added `boardviewer/web/app.js` — normalized JSON import, component/net lists, search, pin plotting, selection details, pan and zoom.
-- [x] Added `boardviewer/web/README.md` — preview and scope notes.
-- [x] Added `.github/workflows/irepairlab-bv-pages.yml` — GitHub Pages deployment workflow definition.
-- [x] Added `SPEC.md` — product vision, functional requirements, priorities, constraints and acceptance criteria.
-- [x] Added `ARCHITECTURE.md` — existing architecture, target module boundaries and browser parser strategy.
-- [x] Added `DATA_MODEL.md` — documented normalized model fields, validation rules and unresolved schema details.
-- [x] Added `TEST_PLAN.md` — parser, model, browser, viewer, device and release validation plan.
+**Not implemented or not verified:** direct raw-file browser parsing; full board copper geometry renderer; generalized track/arc/via/pad rendering; layer manager; net geometry tracing; representative regression fixture suite; large-board performance; iPad Safari QA.
 
-## Documentation authority
+This is an early preview, not a complete boardview replacement.
 
-- `SPEC.md` defines the intended product and acceptance criteria.
-- `ARCHITECTURE.md` defines current and target technical boundaries.
-- `DATA_MODEL.md` defines the documented parser-to-viewer contract and marks details requiring fixture verification.
-- `TEST_PLAN.md` defines how behavior must be verified.
-- `CLAUDE.md` defines AI-agent working rules.
-- This file records actual progress only.
+## Hosting status
 
-If these documents differ, do not silently assume implementation is complete. Resolve the discrepancy and update the relevant document.
+- [x] GitHub Actions Pages workflow exists and publishes `boardviewer/web/`.
+- [x] Initial deployment attempt inspected; it failed in `actions/configure-pages` because no Pages site was configured (HTTP 404).
+- [x] Workflow updated to request Pages enablement using the action's `enablement: true` option.
+- [ ] Subsequent deployment run succeeded.
+- [ ] Hosted URL verified.
 
-## Current capability and limitations
+Repository metadata reported the repository as private. If Pages setup remains unavailable, review repository visibility and GitHub plan eligibility, or publish the static site from a public dedicated repository. Do not claim a live URL until the deployment succeeds.
 
-**Implemented:** the web viewer loads a normalized JSON file generated by the existing Node.js parser. It provides basic component/net exploration and plots pin coordinates.
+## Reference review
 
-**Not yet implemented or verified:**
-- Direct browser import of raw boardview files.
-- A browser-compatible bundle of the existing format adapters and XZZ decryption dependency.
-- Full copper trace/arc/via rendering for the normalized board model.
-- Reliable board outline and component footprint rendering across all adapters.
-- Layer visibility controls, top/bottom controls where source data supports them, and net trace highlighting.
-- Large-board performance validation.
-- Sample-board regression tests and iPad Safari validation.
-- A successful live GitHub Pages deployment. Workflow configuration exists; deployment is not yet confirmed.
+- TRACE Boardviewer demonstrates generated format-support documentation, worker-based processing, regression testing and large-board performance QA. Its repository README identifies MIT licensing.
+- XZZPCB-ImHex provides independent XZZ format research, ImHex patterns, Python decryption and OpenBoardData parsing references. GitHub repository metadata did not identify a license; do not copy or redistribute its code without establishing permission.
+- Reference projects are used for engineering study; iRepairLab BV remains independently maintained.
 
-Do not describe any item above as complete until code and tests demonstrate it.
+## Next milestones
 
-## Priority roadmap
+### P0 — Hosting
+1. Run the updated Pages workflow.
+2. Inspect the workflow result.
+3. Verify the deployed URL and access behavior.
+4. Record hosting constraints.
 
-### P0 — Make the current milestone reliable
-1. Run syntax and static checks on the new web application.
-2. Test loading a real `parse_board.js` output.
-3. Verify normalized coordinate/bounds conventions and correct Y-axis orientation.
-4. Fix any schema mismatches using actual adapter outputs, not assumptions.
-
-### P1 — Real browser file import
-1. Review each existing adapter's dependencies and Node-only APIs.
-2. Choose a maintainable browser bundling strategy; do not duplicate parser logic.
-3. Bundle the existing parser and required dependencies for browser use.
-4. Add raw-file import using byte-based format detection, not filename extension.
-5. Keep clear, honest error messages for recognized-but-unimplemented formats.
+### P1 — Viewer correctness
+1. Run syntax checks and parser self-tests.
+2. Test real normalized parser output.
+3. Verify coordinate and outline conventions against fixtures.
+4. Add parser/viewer regression tests.
 
 ### P2 — Repair-grade viewer
-1. Render board outline, copper segments, arcs, vias, pads and component references.
-2. Add layer visibility and selection.
-3. Add component/net cross-highlighting and connected-net tracing.
-4. Add pin detail display for reference diode readings and voltages when present.
-5. Optimize for large boards and touch interaction.
-
-### P3 — Validate and deploy
-1. Build a regression corpus of legally available sample boards across supported formats.
-2. Include real user-provided boards when available and permitted.
-3. Test desktop browsers and iPad Safari.
-4. Run GitHub Actions and fix failures.
-5. Confirm GitHub Pages deployment and record the exact live URL only after it is available.
-6. Keep `main` stable; promote changes only after review and acceptance tests.
+1. Browser-compatible raw-file parsing by byte detection.
+2. Full geometry schema and renderer.
+3. Layer visibility and net highlighting.
+4. Net/component cross-navigation.
+5. Large-board and iPad validation.
 
 ## Engineering rules
 
-- Product name is **iRepairLab BV**. Do not use the discarded product name in UI, docs, commits, or new code.
-- Work only on `irepairlab-bv` unless explicitly instructed otherwise.
-- Do not modify or remove the existing parser adapters or legacy XZZ viewer without a demonstrated need and regression coverage.
-- Preserve the normalized board model as the integration contract unless a versioned schema change is justified.
-- Detect formats by file bytes, not extensions.
-- Never invent diode values, voltages, component sides, or missing geometry.
-- Be explicit about what is parsed, what is merely recognized, and what has been tested.
-- Prefer small, reviewable commits with tests.
-- Do not create extra branches unless there is a concrete need.
+- Product name: **iRepairLab BV**.
+- Continue on `irepairlab-bv`; leave `main` untouched until explicit promotion.
+- Preserve existing parser adapters and legacy XZZ viewer.
+- Detect formats by bytes, not extension.
+- Never invent geometry, connectivity, side, diode or voltage values.
+- Keep parsed, recognized-only, unverified and unsupported states distinct.
+- Record actual commands and results; never mark a test or deployment successful unless verified.
