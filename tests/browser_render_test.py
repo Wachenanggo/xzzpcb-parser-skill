@@ -7,7 +7,7 @@ through the "Open board files" input, and asserts that the integrated
 full-layer canvas actually contains drawn board pixels and is framed.
 
 Usage:
-  python3 boardviewer/tests/browser_render_test.py [extra.pcb ...] [--shots DIR]
+  python3 tests/browser_render_test.py [extra.pcb ...] [--shots DIR]
 
 Requires: node/npx (esbuild), Python Playwright + Chromium/Chrome.
 CryptoJS is served from the local npm package instead of cdnjs so the test
@@ -25,9 +25,9 @@ import threading
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)  # boardviewer/
-SCRIPTS = os.path.join(ROOT, "scripts")
-WEB = os.path.join(ROOT, "web")
+REPO = os.path.dirname(HERE)
+SCRIPTS = os.path.join(REPO, "boardviewer", "scripts")
+WEB = os.path.join(REPO, "legacy-viewer")
 CDN_CRYPTO = "https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"
 BG = (0x00, 0x10, 0x23)
 

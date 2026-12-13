@@ -3,12 +3,8 @@ on:
   push:
     branches: [irepairlab-bv]
     paths:
-      - "boardviewer/web/**"
-      - "boardviewer/scripts/render_layers.js"
-      - "boardviewer/scripts/render_layers.css"
-      - "boardviewer/scripts/raw_parser.js"
-      - "boardviewer/scripts/part_data_parser.js"
-      - "boardviewer/scripts/obdata_parser.js"
+      - "legacy-viewer/**"
+      - "boardviewer/scripts/**"
       - "boardripper/**"
       - ".github/workflows/irepairlab-bv-pages.yml"
   workflow_dispatch:
@@ -36,14 +32,14 @@ jobs:
         working-directory: boardviewer/scripts
         run: |
           npm install --no-audit --no-fund
-          npx --yes esbuild browser_entry.js --bundle --platform=browser --format=iife --global-name=IRXzzParser --outfile=../web/board-parser.js
+          npx --yes esbuild browser_entry.js --bundle --platform=browser --format=iife --global-name=IRXzzParser --outfile=../../legacy-viewer/board-parser.js
       - name: Assemble full layer viewer
         run: |
-          cp boardviewer/scripts/render_layers.js boardviewer/web/render_layers.js
-          cp boardviewer/scripts/render_layers.css boardviewer/web/render_layers.css
-          cp boardviewer/scripts/raw_parser.js boardviewer/web/raw_parser.js
-          cp boardviewer/scripts/part_data_parser.js boardviewer/web/part_data_parser.js
-          cp boardviewer/scripts/obdata_parser.js boardviewer/web/obdata_parser.js
+          cp boardviewer/scripts/render_layers.js legacy-viewer/render_layers.js
+          cp boardviewer/scripts/render_layers.css legacy-viewer/render_layers.css
+          cp boardviewer/scripts/raw_parser.js legacy-viewer/raw_parser.js
+          cp boardviewer/scripts/part_data_parser.js legacy-viewer/part_data_parser.js
+          cp boardviewer/scripts/obdata_parser.js legacy-viewer/obdata_parser.js
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
@@ -58,7 +54,7 @@ jobs:
       - name: Add legacy XZZ viewer under /legacy/
         run: |
           mkdir -p dist-site/legacy
-          cp -r boardviewer/web/. dist-site/legacy/
+          cp -r legacy-viewer/. dist-site/legacy/
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:

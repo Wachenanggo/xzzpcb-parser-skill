@@ -19,7 +19,7 @@
 "use strict";
 const fs = require("fs");
 const path = require("path");
-const CryptoJS = require(path.join(__dirname, "../scripts/node_modules/crypto-js"));
+const CryptoJS = require(path.join(__dirname, "../boardviewer/scripts/node_modules/crypto-js"));
 
 const MASTER_KEY = "DCFC12AC00000000";
 

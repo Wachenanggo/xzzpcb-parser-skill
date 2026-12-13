@@ -1,0 +1,25 @@
+# Dependencies and build output
+node_modules/
+dist/
+dist-lite/
+dist-offline/
+dist-site/
+package-lock.json.tmp
+*.json.tmp
+
+# Logs and OS clutter
+*.log
+.DS_Store
+Thumbs.db
+
+# Legacy viewer: files copied in at build time by the Pages workflow
+legacy-viewer/board-parser.js
+legacy-viewer/render_layers.js
+legacy-viewer/render_layers.css
+legacy-viewer/raw_parser.js
+legacy-viewer/part_data_parser.js
+legacy-viewer/obdata_parser.js
+
+# Test output
+test-results/
+playwright-report/
