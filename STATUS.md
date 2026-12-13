@@ -127,3 +127,11 @@ Still unverified:
 - Verified locally: lite build succeeds (Node 22); the iRepairLab BV page opens BoardRipper from the new button.
 - Not yet verified: BoardRipper with a real XZZ board (it rejected the minimal synthetic fixture: "contains no parts or outline"); the deployed `/boardripper/` URL; iPad Safari.
 - Not done yet: merging BoardRipper's renderer/features into the iRepairLab BV app itself (it runs as a separate page).
+
+## iRepairLab BV = BoardRipper engine, rebranded (2026-12-13)
+
+- Site root (`/`) is now the BoardRipper lite build with iRepairLab BV names (title, PWA name, About box, welcome/status text). See `boardripper/IREPAIRLAB_VENDOR.md` for the list of changed files and the AGPL notes.
+- Original XZZ viewer published at `/legacy/`. Its service-worker navigation is excluded from the app-shell fallback.
+- Verified locally: `npm run build:lite` succeeds; root and `/legacy/` both load with no page errors; the legacy file picker and its render tests pass.
+- Not yet verified: the deployed GitHub Pages URL (a 404 was reported on the root URL before this change; the cause is still open); BoardRipper on a real XZZ board; iPad Safari.
+- Known gaps: translation files and code comments still say BoardRipper; `BOARDRIPPER_TOKEN` env name unchanged.

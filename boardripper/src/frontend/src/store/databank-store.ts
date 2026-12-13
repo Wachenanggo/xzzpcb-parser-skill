@@ -2033,7 +2033,7 @@ class DatabankStore extends Emitter {
   ): Promise<PdfSearchOutcome> {
     if (!query.trim()) return { kind: 'done', total: 0, partial: false, reason: '', ignored: [] };
     // i18n: the clauses below complete "Search failed: …"; lower case
-    if (!hasBackend()) return { kind: 'failed', reason: t('library.pdfSearch.reason.noServer', 'PDF text search needs the BoardRipper server'), code: 'no_server' };
+    if (!hasBackend()) return { kind: 'failed', reason: t('library.pdfSearch.reason.noServer', 'PDF text search needs the iRepairLab BV server'), code: 'no_server' };
     const params = new URLSearchParams({ q: query, scope });
     const ctl = new AbortController();
     const onAbort = () => ctl.abort();

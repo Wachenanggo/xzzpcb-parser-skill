@@ -157,7 +157,7 @@ function CorrectionDialog({ initial, onClose }: { initial: RenderedMessage | nul
             </label>
             {state.kind === 'error' && <p className="tc-problem">{t('correct.failed', 'Not accepted: {reason}', { reason: state.message })}</p>}
             <div className="tc-actions">
-              <span className="tc-privacy">{t('correct.privacy', 'Sends this text, the original and your name to the BoardRipper maintainer for review. Nothing else from your board leaves this machine.')}</span>
+              <span className="tc-privacy">{t('correct.privacy', 'Sends this text, the original and your name to the iRepairLab BV maintainer for review. Nothing else from your board leaves this machine.')}</span>
               <button type="button" onClick={() => setMsg(null)} className="tc-secondary" hidden={!!initial}>{t('correct.back', 'Back')}</button>
               <button type="button" className="tc-primary" disabled={!!problem || state.kind === 'sending'} onClick={send} data-testid="correct-send">
                 {state.kind === 'sending' ? t('correct.sending', 'Sending…') : t('correct.send', 'Send correction')}

@@ -48,7 +48,7 @@ function DownloadOfflineButton() {
       href="./boardripper-lite.html"
       download="boardripper-lite.html"
       data-testid="download-offline"
-      title={t('toolbar.offlineCopy.title', 'Download BoardRipper as a single offline HTML file — save it to your computer and open it in any browser, no internet needed.')}
+      title={t('toolbar.offlineCopy.title', 'Download iRepairLab BV as a single offline HTML file — save it to your computer and open it in any browser, no internet needed.')}
       style={{ display: 'inline-flex', alignItems: 'center', gap: 5, textDecoration: 'none' }}
     >
       <IconDownload size={15} stroke={2} />
@@ -84,8 +84,8 @@ function InfoBadge() {
         data-testid="info-badge"
         className={`toolbar-btn toolbar-info-badge${open ? ' active' : ''}`}
         onClick={() => setOpen(v => !v)}
-        title={t('about.button', 'About BoardRipper')}
-        aria-label={t('about.button', 'About BoardRipper')}
+        title={t('about.button', 'About iRepairLab BV')}
+        aria-label={t('about.button', 'About iRepairLab BV')}
       >
         <IconInfoCircle size={15} stroke={2} />
       </button>
@@ -94,23 +94,19 @@ function InfoBadge() {
         <div className="update-dropdown info-dropdown">
           <div className="update-dropdown-header">
             <div className="update-dropdown-header-main">
-              <span>{t('about.title', 'BoardRipper {version}', { version: fmtVersion(__APP_VERSION__) })}</span>
+              <span>{t('about.title', 'iRepairLab BV {version}', { version: fmtVersion(__APP_VERSION__) })}</span>
             </div>
             <button className="update-dropdown-close" onClick={() => setOpen(false)}>x</button>
           </div>
           <div className="update-dropdown-body info-dropdown-body">
             <p>
-              {t('about.intro', 'Built as a tool for my own repair shop, then shared once it turned out useful. Free software under AGPL-3.0 — no accounts, no paywall, no telemetry; your boards stay on your machine.')}
+              {t('about.intro', 'iRepairLab BV is a browser boardview workbench for electronics repair. Free software under AGPL-3.0 — no accounts, no telemetry; your boards stay on your machine.')}
             </p>
-            <p className="info-dropdown-author">{t('about.author', 'by Alexey Lavrov — RipperDoc, Munich')}</p>
-            <p>
-              {t('about.support', 'Development runs about €100 a month in AI tokens out of my own pocket. If BoardRipper is useful to you, support is genuinely appreciated.')}
-            </p>
+            <p className="info-dropdown-author">{t('about.author', 'Original BoardRipper by Alexey Lavrov — RipperDoc, Munich. Modified for iRepairLab BV.')}</p>
             <div className="info-dropdown-links">
-              <a href="https://buymeacoffee.com/inwerp" target="_blank" rel="noopener noreferrer"
-                className="info-dropdown-donate">{t('about.donate', 'Buy me a coffee')}</a>
-              <a href="https://www.ripperdoc.de/boardripper/" target="_blank" rel="noopener noreferrer">{/* i18n: link to the project website */ t('about.website', 'Website')}</a>
-              <a href="https://github.com/AlexeyInwerp/BoardRipper" target="_blank" rel="noopener noreferrer">{/* i18n: link to the source code repository */ t('about.source', 'Source')}</a>
+              <a href="https://www.ripperdoc.de/boardripper/" target="_blank" rel="noopener noreferrer">{/* i18n: link to the upstream project website */ t('about.website', 'Upstream website')}</a>
+              <a href="https://github.com/AlexeyInwerp/BoardRipper" target="_blank" rel="noopener noreferrer">{/* i18n: link to the upstream source code repository */ t('about.source', 'Upstream source (AGPL-3.0)')}</a>
+              <a href="https://github.com/Wachenanggo/xzzpcb-parser-skill/tree/irepairlab-bv" target="_blank" rel="noopener noreferrer">{/* i18n: link to the iRepairLab BV source */ t('about.irepairlabSource', 'iRepairLab BV source')}</a>
             </div>
           </div>
         </div>

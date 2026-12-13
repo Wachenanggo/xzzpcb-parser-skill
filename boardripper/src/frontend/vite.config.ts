@@ -131,14 +131,17 @@ export default defineConfig(({ mode }) => {
           globIgnores: ['**/pdfjs/**'],
           // pdf worker + wasm can be large; lift the default precache cap.
           maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
+          // iRepairLab BV: the legacy XZZ viewer is published at /legacy/ under
+          // this same service-worker scope; never answer its pages with the app shell.
+          navigateFallbackDenylist: [/\/legacy\//],
         },
         manifest: {
           // BR_LEGACY=1 (scripts/deploy-lite.sh --legacy): the same app built
           // for older browsers, published at /boardripper/legacy-web/ next
           // to the main one. A different name so an iPad can install both.
-          name: process.env.BR_LEGACY ? 'BoardRipper Legacy' : 'BoardRipper',
-          short_name: process.env.BR_LEGACY ? 'BR Legacy' : 'BoardRipper',
-          description: 'PCB boardview viewer & inspector — open boardview files and PDFs locally.',
+          name: process.env.BR_LEGACY ? 'iRepairLab BV Legacy' : 'iRepairLab BV',
+          short_name: process.env.BR_LEGACY ? 'iRepairLab Legacy' : 'iRepairLab BV',
+          description: 'iRepairLab BV — boardview workbench for electronics repair. Open boardview files and PDFs locally.',
           // Relative so the installed app works under a sub-path AND a web.app root.
           start_url: '.',
           scope: '.',

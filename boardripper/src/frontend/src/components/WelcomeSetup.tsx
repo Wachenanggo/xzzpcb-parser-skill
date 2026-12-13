@@ -231,7 +231,7 @@ function WelcomeSetupBody() {
   return (
     <div className="library-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
       <div className="library-modal library-modal-wide welcome-modal">
-        <div className="library-modal-title" id="welcome-title">{t('welcome.title', 'Welcome to BoardRipper')}</div>
+        <div className="library-modal-title" id="welcome-title">{t('welcome.title', 'Welcome to iRepairLab BV')}</div>
         <div className="library-modal-filename">
           {t('welcome.intro', 'The most important step is navigation setup. Pick an action, then do the gesture you want for it in the box. You can change everything later in Settings.')}
         </div>
@@ -270,9 +270,9 @@ function WelcomeSetupBody() {
         <label className="welcome-check">
           <input type="checkbox" checked={momentum} onChange={e => { setMomentum(e.target.checked); }} />
           <span className="welcome-check-text">
-            {/* i18n: {title} is the bold lead "BoardRipper momentum" */
+            {/* i18n: {title} is the bold lead "iRepairLab BV momentum" */
               rich(t('welcome.momentum.text', '{title} — adds glide after a flick. Leave off if your device already scrolls with momentum.', { title: slot('title') }), {
-                title: <b>{t('welcome.momentum.title', 'BoardRipper momentum')}</b>,
+                title: <b>{t('welcome.momentum.title', 'iRepairLab BV momentum')}</b>,
               })}
             {osMomentum && <span className="welcome-check-note"> {/* i18n: follows "Leave off if your device already scrolls with momentum." — the OS momentum was detected and the option was switched off */ t('welcome.momentum.detected', 'Your device already does — left off.')}</span>}
           </span>

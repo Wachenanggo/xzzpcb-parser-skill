@@ -59,7 +59,7 @@ export const CLIENT_RECIPES: ClientRecipe[] = [
   { id: 'other', label: /* i18n: tile for any other AI client not listed */ msg('mcpClients.label.other', 'Other'), sub: msg('mcpClients.sub.urlHeader', 'URL + header'), group: 'editor', method: 'snippet',
     how: msg('mcpClients.how.other', 'Any client that speaks MCP over Streamable HTTP.') },
   { id: 'chatgpt', label: 'ChatGPT', sub: msg('mcpClients.sub.remoteAccess', 'remote access'), group: 'cloud', method: 'remote',
-    how: msg('mcpClients.how.chatgpt', 'ChatGPT connects from OpenAI’s servers on the internet, so it cannot reach BoardRipper on your network. This needs a public HTTPS address, which BoardRipper does not set up yet.') },
+    how: msg('mcpClients.how.chatgpt', 'ChatGPT connects from OpenAI’s servers on the internet, so it cannot reach iRepairLab BV on your network. This needs a public HTTPS address, which iRepairLab BV does not set up yet.') },
   { id: 'claude-ai', label: 'claude.ai', sub: msg('mcpClients.sub.webAndMobile', 'web and mobile'), group: 'cloud', method: 'remote',
     how: msg('mcpClients.how.claudeAi', 'claude.ai connects from Anthropic’s servers on the internet, so it cannot reach BoardRipper on your network. Use Claude Desktop or Claude Code on this network instead.') },
 ];

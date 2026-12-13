@@ -373,7 +373,7 @@ export function parseBDVAsc(buffer: ArrayBuffer): BoardData {
   // next to a PADS job). Say what it is rather than failing as an unreadable
   // boardview — same courtesy the XZZ parser extends to PADS binary `.pcb`.
   if (/^\s*\*PADS-PCB\*/.test(text.slice(0, 200))) {
-    throw new Error('This is a PADS Layout ASCII export (*PADS-PCB*), not a boardview ASC file — BoardRipper does not read the PADS design database.');
+    throw new Error('This is a PADS Layout ASCII export (*PADS-PCB*), not a boardview ASC file — iRepairLab BV does not read the PADS design database.');
   }
   let sections = splitSections(text);
   if (sections.size === 0) {

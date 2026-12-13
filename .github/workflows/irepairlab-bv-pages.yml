@@ -9,7 +9,7 @@ on:
       - "boardviewer/scripts/raw_parser.js"
       - "boardviewer/scripts/part_data_parser.js"
       - "boardviewer/scripts/obdata_parser.js"
-      - "boardripper/src/frontend/**"
+      - "boardripper/**"
       - ".github/workflows/irepairlab-bv-pages.yml"
   workflow_dispatch:
 permissions:
@@ -44,21 +44,25 @@ jobs:
           cp boardviewer/scripts/raw_parser.js boardviewer/web/raw_parser.js
           cp boardviewer/scripts/part_data_parser.js boardviewer/web/part_data_parser.js
           cp boardviewer/scripts/obdata_parser.js boardviewer/web/obdata_parser.js
-      - name: Set up Node for BoardRipper
+      - name: Set up Node
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Build BoardRipper lite (AGPL-3.0, vendored in boardripper/)
+      - name: Build iRepairLab BV (BoardRipper engine, AGPL-3.0)
         working-directory: boardripper/src/frontend
         run: |
           npm ci --no-audit --no-fund
           npm run build:lite
-          rm -rf ../../../boardviewer/web/boardripper
-          cp -r dist-lite ../../../boardviewer/web/boardripper
+          rm -rf ../../../dist-site
+          cp -r dist-lite ../../../dist-site
+      - name: Add legacy XZZ viewer under /legacy/
+        run: |
+          mkdir -p dist-site/legacy
+          cp -r boardviewer/web/. dist-site/legacy/
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
         with:
-          path: boardviewer/web
+          path: dist-site
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
