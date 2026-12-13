@@ -1758,6 +1758,9 @@ function buildFileInput() {
 }
 
 // Debug/inspection surface (mirrors the old window.pcbPanZoom hook).
+// Expose the raw XZZ parser to the parent workbench for one-step local imports.
+window.RawPCBParser = RawPCBParser;
+
 window.pcbDebug = {
   get scene() {
     return scene;
