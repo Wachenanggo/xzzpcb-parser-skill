@@ -33,9 +33,9 @@ the container.
   `.cad` (GenCAD or Mentor Neutral), `.pcb` (XZZ), `.tvw`, `.pcbdoc` (Altium)
   and `.kicad_pcb`.
 - Drop a PDF schematic too. It opens in a side panel and links to the board.
-- No drag and drop (tablet, phone)? Use the **Upload** button in the toolbar.
+- No drag and drop (tablet, phone)? Use the **Open** button in the toolbar.
   Select a board and its PDF together and both open.
-- **⌘O** / **⌘P** open the same picker.
+- **Ctrl+O** / **Ctrl+P** (**⌘O** / **⌘P** on a Mac) open the same picker.
 <!-- docker-only -->
 - In Docker, open the **Library** tab and click any board.
 <!-- /docker-only -->
@@ -72,15 +72,16 @@ The **Library** tab in the sidebar is where the Docker setup pays off.
 
 The small overlay buttons act on the active board:
 
-- **☰** opens the in-tab panel: **Info**, **Layers**, **Search**,
-  **Revisions** and **Worklist**. Single-layer boards start on Info,
-  multi-layer boards on Layers.
+- The **panel** button at the top right of the board opens **Info**, **Layers**,
+  **Search**, **Revisions** and **Worklist**. On a wide screen it opens by
+  itself for multi-layer boards.
 - **⇶** PDF follow, pan/zoom swap, zoom to fit, hover info, **◐** selection
   dim, net lines, hidden-side ghosts.
-- Right-click a component: hide, send to back, copy, search in PDF, add to
-  worklist. **OpenBoardData** diode and voltage readings show up here when
-  available.
-- **Shift-click** a component to add it to the **Worklist**. The worklist keeps
+- Right-click a component (on a tablet: press and hold) to hide it, send it
+  to the back, copy it, search it in the PDF or add it to the worklist.
+  **OpenBoardData** diode and voltage readings show up here when available.
+- **Shift-click** a component (on a tablet: press and hold ▸ worklist) to add it
+  to the **Worklist**. The worklist keeps
   marks and notes for a repair and can be exported.
 
 ## Navigation
@@ -106,12 +107,12 @@ Z/Q/S/D, rotate with A/E.
 ## Tips
 
 - Open several boards. Each gets its own tab. Drag tabs to split the view.
-- Boards are matched against the built-in reference database (brand, family,
-  model) and cached in IndexedDB, so opening them again is instant.
+- Opened boards are cached in IndexedDB on this device, so opening them again
+  is instant.
 - Shop watermarks in schematic PDFs can be filtered out (Settings ▸ PDF).
 
 ## Feedback
 
 Found a parser problem or a rendering glitch? Open an issue on
-[GitHub](https://github.com/alexeyinwerp/boardripper/issues). Sample files
+[GitHub](https://github.com/Wachenanggo/xzzpcb-parser-skill/issues). Sample files
 help a lot.

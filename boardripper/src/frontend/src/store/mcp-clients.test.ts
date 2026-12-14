@@ -27,7 +27,7 @@ describe('mcp client recipes', () => {
     const link = renderRecipe(recipe('vscode'), lan).link!;
     expect(link.startsWith('vscode:mcp/install?')).toBe(true);
     const cfg = JSON.parse(decodeURIComponent(link.slice('vscode:mcp/install?'.length)));
-    expect(cfg).toMatchObject({ name: 'boardripper', type: 'http', headers: { Authorization: 'Bearer tok123' } });
+    expect(cfg).toMatchObject({ name: 'irepairlab-bv', type: 'http', headers: { Authorization: 'Bearer tok123' } });
   });
 
   it('OAuth only on HTTPS or loopback, and only for clients that support it', () => {

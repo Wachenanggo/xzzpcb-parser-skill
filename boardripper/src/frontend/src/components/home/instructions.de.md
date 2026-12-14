@@ -1,4 +1,4 @@
-<!-- i18n: translated from instructions.md @12f568ecb00d; machine translation, not yet vetted -->
+<!-- i18n: translated from instructions.md @31cd6a2a9bc9; machine translation, not yet vetted -->
 
 # Erste Schritte
 
@@ -43,7 +43,7 @@ der Grund für den Container.
 - Kein Drag-and-drop (Tablet, Handy)? Die Schaltfläche **Öffnen** in der
   Werkzeugleiste benutzen. Board und PDF zusammen auswählen, dann öffnen sich
   beide.
-- **⌘O** / **⌘P** öffnen dieselbe Auswahl.
+- **Strg+O** / **Strg+P** (am Mac **⌘O** / **⌘P**) öffnen dieselbe Auswahl.
 <!-- docker-only -->
 - In Docker den Tab **Bibliothek** öffnen und ein beliebiges Board anklicken.
 <!-- /docker-only -->
@@ -85,12 +85,12 @@ Docker-Setup auszahlt.
 
 Die kleinen Overlay-Schaltflächen wirken auf das aktive Board:
 
-- **☰** öffnet das Panel im Tab: **Info**, **Lagen**, **Suche**,
-  **Revisionen** und **Arbeitsliste**. Einlagige Boards starten mit Info,
-  mehrlagige mit Lagen.
+- Die **Panel**-Taste oben rechts am Board öffnet **Info**, **Lagen**,
+  **Suche**, **Revisionen** und **Arbeitsliste**. Auf einem breiten Bildschirm
+  öffnet sie sich bei mehrlagigen Boards von selbst.
 - **⇶** PDF folgt, Schwenken/Zoomen tauschen, einpassen, Hover-Info, **◐**
   Auswahl abdunkeln, Netzlinien, Geister der verdeckten Seite.
-- Rechtsklick auf ein Bauteil: ausblenden, nach hinten legen, kopieren, im PDF
+- Rechtsklick auf ein Bauteil (am Tablet: gedrückt halten): ausblenden, nach hinten legen, kopieren, im PDF
   suchen, zur Arbeitsliste hinzufügen. Diodenwerte und Spannungen aus
   **OpenBoardData** erscheinen hier, wenn vorhanden.
 - **Umschalt-Klick** auf ein Bauteil fügt es der **Arbeitsliste** hinzu. Die
@@ -124,14 +124,13 @@ Buchstaben. Verschieben mit Z/Q/S/D, drehen mit A/E.
 
 - Mehrere Boards öffnen. Jedes bekommt einen eigenen Tab. Tabs ziehen, um die
   Ansicht zu teilen.
-- Boards werden mit der eingebauten Referenzdatenbank abgeglichen (Marke,
-  Familie, Modell) und in IndexedDB zwischengespeichert, dadurch öffnen sie sich
-  beim nächsten Mal sofort.
+- Geöffnete Boards werden in IndexedDB auf diesem Gerät zwischengespeichert,
+  dadurch öffnen sie sich beim nächsten Mal sofort.
 - Wasserzeichen von Werkstätten in Schaltplan-PDFs lassen sich ausfiltern
   (Einstellungen ▸ PDF).
 
 ## Rückmeldung
 
 Ein Problem mit einem Parser oder ein Darstellungsfehler? Ein Issue auf
-[GitHub](https://github.com/alexeyinwerp/boardripper/issues) anlegen.
+[GitHub](https://github.com/Wachenanggo/xzzpcb-parser-skill/issues) anlegen.
 Beispieldateien helfen sehr.

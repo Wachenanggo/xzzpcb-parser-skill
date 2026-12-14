@@ -62,7 +62,7 @@ export const SETTINGS_INDEX: IndexEntry[] = [
   S('theme', 'theme', msg('settings.theme.interfaceColours.title', 'Interface colours'), ['interface colors', 'ui colours']),
   S('theme', 'theme', msg('settings.theme.accent.title', 'Accent'), ['focus color', 'active state', 'pill color', '--accent']),
   S('theme', 'theme', msg('settings.theme.background.title', 'Background'), ['canvas background', '--bg-primary']),
-  S('theme', 'theme', msg('settings.theme.chrome.title', 'Chrome'), ['toolbar', 'status bar', 'tab strip', '--bg-tertiary']),
+  S('theme', 'theme', msg('settings.theme.chrome.title', 'Toolbars'), ['toolbar', 'chrome', 'status bar', 'tab strip', '--bg-tertiary']),
   S('theme', 'theme', msg('settings.theme.language.title', 'Language'), ['interface language', 'sprache', 'deutsch', 'german', 'chinese', '中文', '语言', 'russian', 'русский', 'язык', 'locale', 'translation']),
   S('theme', 'theme', msg('settings.theme.sidebarNavigation.title', 'Sidebar navigation'), ['activity rail', 'icon rail', 'sidebar tabs', 'text tabs', 'captions', 'hide sidebar']),
 
@@ -241,7 +241,7 @@ export const SETTINGS_INDEX: IndexEntry[] = [
   // ── SYSTEM TAB (continued) ─────────────────────────────────────────────
 
   // Software update (standalone collapsible, moved from Library Sync)
-  S('system', 'updates', msg('settings.updates.title', 'Software update'), ['boardripper update', 'self-update', 'check now', 'version', 'upgrade']),
+  S('system', 'updates', msg('settings.updates.title', 'Software update'), ['irepairlab update', 'self-update', 'check now', 'version', 'upgrade']),
   S('system', 'updates', msg('settings.updates.recovery.title', 'Drop-to-update recovery'), ['update bundle', 'offline update', 'brupdate', 'drag and drop update']),
 
   // Troubleshooting (standalone collapsible — cache/render resets)

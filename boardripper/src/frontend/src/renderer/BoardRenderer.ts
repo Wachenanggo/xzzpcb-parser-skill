@@ -2634,7 +2634,8 @@ export class BoardRenderer {
 
     // ("gpu idle" used to trail this; it read needsRender, which the dirty-flag
     // loop clears every frame, so it never said anything a user could use.)
-    this.hudEl.textContent = `${zoom}% · ${fps} fps${sceneText}`;
+    // iRepairLab BV: zoom only; fps and label count are for the performance overlay.
+    this.hudEl.textContent = this.perfVisible ? `${zoom}% · ${fps} fps${sceneText}` : `${zoom}%`;
   }
 
   /** Flush perf accumulators and update the perf overlay DOM */
@@ -8629,6 +8630,11 @@ export class BoardRenderer {
       this.app.renderer.resize(cw, ch);
     }
 
+    // iRepairLab BV: the board sidebar and the docked overlay bar float over
+    // the canvas, so fit into the part of it that is actually visible.
+    const inset = this.overlayInsets(cw, ch);
+    if (inset.right > 0 || inset.top > 0) this.viewport.resize(Math.max(1, cw - inset.right), Math.max(1, ch - inset.top));
+
     const pad = renderSettingsStore.settings.fitPadding;
     const bw = b.maxX - b.minX;
     const bh = b.maxY - b.minY;
@@ -8651,8 +8657,33 @@ export class BoardRenderer {
       this.viewport.fit(false, bw + pad * 2, bh + pad * 2);
     }
     this.viewport.moveCenter((b.minX + b.maxX) / 2, (b.minY + b.maxY) / 2);
+    if (inset.right > 0 || inset.top > 0) {
+      this.viewport.resize(cw, ch);
+      this.viewport.y += inset.top;
+    }
     this.needsRender = true;
     if (!this.app.ticker.started) this.app.ticker.start();
+  }
+
+  /** Pixels of the canvas covered by the open board sidebar (right) and the
+   *  docked overlay bar (top). Capped so a fit never uses less than half the
+   *  width or 70 % of the height. */
+  private overlayInsets(cw: number, ch: number): { right: number; top: number } {
+    const root = this.containerEl.closest('.board-panel-root');
+    if (!root || cw <= 0 || ch <= 0) return { right: 0, top: 0 };
+    const c = this.containerEl.getBoundingClientRect();
+    let right = 0, top = 0;
+    const sb = root.querySelector<HTMLElement>('.board-sidebar');
+    if (sb && sb.offsetWidth > 0) {
+      const r = sb.getBoundingClientRect();
+      if (r.left > c.left && r.left < c.right) right = c.right - r.left;
+    }
+    const bar = root.querySelector<HTMLElement>('[data-testid="board-overlay-bar"]');
+    if (bar && bar.dataset.position !== 'floating' && bar.dataset.orientation !== 'vertical' && bar.offsetHeight > 0) {
+      const r = bar.getBoundingClientRect();
+      if (r.top <= c.top + 8 && r.bottom > c.top) top = r.bottom - c.top;
+    }
+    return { right: Math.min(right, cw * 0.5), top: Math.min(top, ch * 0.3) };
   }
 
   /**

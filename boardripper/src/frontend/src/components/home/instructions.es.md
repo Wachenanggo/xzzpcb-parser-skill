@@ -1,4 +1,4 @@
-<!-- i18n: translated from instructions.md @12f568ecb00d; machine translation, not yet vetted -->
+<!-- i18n: translated from instructions.md @31cd6a2a9bc9; machine translation, not yet vetted -->
 
 # Primeros pasos
 
@@ -43,7 +43,7 @@ es la razón para usar el contenedor.
 - ¿Sin arrastrar y soltar (tableta, teléfono)? Use el botón **Abrir** de la
   barra de herramientas. Seleccione una placa y su PDF a la vez y se abren
   ambos.
-- **⌘O** / **⌘P** abren el mismo selector.
+- **Ctrl+O** / **Ctrl+P** (**⌘O** / **⌘P** en Mac) abren el mismo selector.
 <!-- docker-only -->
 - En Docker, abra la pestaña **Biblioteca** y haga clic en cualquier placa.
 <!-- /docker-only -->
@@ -86,13 +86,13 @@ vale la pena.
 
 Los pequeños botones superpuestos actúan sobre la placa activa:
 
-- **☰** abre el panel de la pestaña: **Info**, **Capas**, **Buscar**,
-  **Revisiones** y **Lista de trabajo**. Las placas de una capa empiezan en
-  Info; las de varias capas, en Capas.
+- El botón de **panel** arriba a la derecha de la placa abre **Info**,
+  **Capas**, **Buscar**, **Revisiones** y **Lista de trabajo**. En una pantalla
+  ancha se abre solo con las placas de varias capas.
 - **⇶** seguir PDF, intercambiar desplazar/zoom, ajustar la placa, información
   al pasar el cursor, **◐** atenuar el resto, líneas de red, fantasmas de la
   cara oculta.
-- Clic derecho en un componente: ocultar, enviar al fondo, copiar, buscar en el
+- Clic derecho en un componente (en una tableta: mantener pulsado): ocultar, enviar al fondo, copiar, buscar en el
   PDF, añadir a la lista de trabajo. Las mediciones en modo diodo y de voltaje
   de **OpenBoardData** aparecen aquí cuando existen.
 - **Mayús+clic** en un componente lo añade a la **Lista de trabajo**. La lista
@@ -125,14 +125,13 @@ con Z/Q/S/D, girar con A/E.
 
 - Abra varias placas. Cada una tiene su propia pestaña. Arrastre las pestañas
   para dividir la vista.
-- Las placas se comparan con la base de datos de referencia incorporada (marca,
-  familia, modelo) y se guardan en caché en IndexedDB, así que volver a abrirlas
-  es instantáneo.
+- Las placas abiertas se guardan en caché en IndexedDB en este dispositivo, así
+  que volver a abrirlas es instantáneo.
 - Las marcas de agua de talleres en los PDF de esquemáticos se pueden filtrar
   (Ajustes ▸ PDF).
 
 ## Comentarios
 
 ¿Ha encontrado un problema de lectura de archivos o un fallo de renderizado?
-Abra un issue en [GitHub](https://github.com/alexeyinwerp/boardripper/issues).
+Abra un issue en [GitHub](https://github.com/Wachenanggo/xzzpcb-parser-skill/issues).
 Los archivos de ejemplo ayudan mucho.

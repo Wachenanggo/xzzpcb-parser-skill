@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef, useCallback, type ReactNode } from 'react';
+import { useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback, type ReactNode } from 'react';
 import { useT } from '../i18n/react';
 import {
   IconPin, IconPinFilled, IconChevronRight, IconChevronDown,
@@ -171,6 +171,15 @@ export function BoardSidebar({ visible, tabId, requestedTab, onTabApplied }: Boa
   // handle leftward widens it. Width persists to localStorage. Mirrors the
   // main Sidebar's resize pattern.
   const [sbWidth, setSbWidth] = useState(loadBoardSidebarWidth);
+  // iRepairLab BV: tell the board panel how wide this overlay is, so the board
+  // ribbon wraps before it runs under the sidebar (its last buttons were hidden).
+  const sidebarElRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const root = sidebarElRef.current?.closest<HTMLElement>('.board-panel-root');
+    if (!root) return;
+    root.style.setProperty('--board-sidebar-w', `${sbWidth}px`);
+    return () => { root.style.removeProperty('--board-sidebar-w'); };
+  }, [sbWidth]);
   const sbDragging = useRef(false);
   const sbStartX = useRef(0);
   const sbStartW = useRef(0);
@@ -215,8 +224,9 @@ export function BoardSidebar({ visible, tabId, requestedTab, onTabApplied }: Boa
   const notesLabel = t('sidebar.notes.tab', 'Notes');
   const worklistLabel = t('panel.worklist.title', 'Worklist');
 
+
   return (
-    <div className="board-sidebar" style={{ width: sbWidth }}>
+    <div className="board-sidebar" style={{ width: sbWidth }} ref={sidebarElRef}>
       <div
         className="board-sidebar-resize-handle"
         onPointerDown={onSbResizeDown}

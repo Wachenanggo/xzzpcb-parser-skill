@@ -65,7 +65,7 @@ Changes:
 
 Not yet changed (known gaps):
 - Code comments and the internal `BOARDRIPPER_TOKEN` environment variable (AI assistant connector) keep the old name.
-- Upstream author credit is kept in the About box and footer (AGPL legal notice).
+- Upstream author credit is kept in the About box and footer by the author's name (AGPL legal notice).
 
 ### Home screen, logo and naming (2026-12-14)
 
@@ -89,6 +89,28 @@ Not yet changed (known gaps):
   now builds the offline file so the button works.
 - New translation keys (de/es/ru/zh-CN, machine-translated): `about.irepairlabSource`,
   `home.display.title`, `home.hero.lede`; removed keys `about.donate`, `about.support`.
+
+### Board view, touch and wording (2026-12-14, second pass)
+
+- Credit no longer uses the upstream product name in the UI: About box reads "Based on software
+  by Alexey Lavrov (RipperDoc, Munich), modified for iRepairLab BV"; footer reads "based on work
+  by Alexey Lavrov" linking to the upstream source. AGPL notice and both source links kept.
+- AI-connector snippets (`src/store/mcp-clients.ts`, + test): server name `irepairlab-bv`, token
+  variable `IREPAIRLAB_BV_TOKEN`. Settings search keyword updated.
+- `src/renderer/BoardRenderer.ts`: fit-to-board fits the visible area (minus the open board
+  sidebar and the docked overlay bar), so the board is no longer hidden under the sidebar.
+  The corner readout shows zoom only; fps and label count only with the performance overlay on.
+- `src/panels/BoardViewerPanel.tsx`: the layers sidebar auto-opens only when the panel is at least
+  900 px wide, and the board is refitted once after it opens.
+- `src/components/BoardSidebar.tsx` + `src/index.css`: the board overlay bar wraps before the open
+  sidebar (its last buttons used to sit under it). Touch screens (pointer: coarse): board toolbar
+  buttons 40 px instead of 28 px.
+- `src/store/render-settings.ts`: minimap defaults to "while panning"; one-time migration
+  (`irepairlab-minimap-onpan-v1`) moves installs that were always-on back.
+- `instructions*.md` (all languages): Open button name, Ctrl+O/Ctrl+P with Mac keys, the panel
+  button, tablet press-and-hold for the context menu and worklist, cache sentence without the
+  board-database claim (no database in the browser build), feedback link to this repository.
+- Label "Chrome" (theme colour row) renamed "Toolbars" in all languages.
 
 ## Removed from upstream (2026-12-13)
 

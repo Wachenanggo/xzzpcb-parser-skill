@@ -3471,6 +3471,10 @@ body {
   max-width: calc(100% - 64px);
 }
 .board-status-indicators.center:not(.vertical) { max-width: calc(100% - 112px); }
+/* iRepairLab BV: with the board sidebar open, wrap before reaching it. */
+.board-panel-root:has(.board-sidebar) .board-status-indicators:not(.vertical) {
+  max-width: calc(100% - var(--board-sidebar-w, 300px) - 24px);
+}
 
 /* Centered variant — toggled by overlayPosition: 'center' setting */
 .board-status-indicators.center {
@@ -10783,3 +10787,13 @@ html[lang^="zh"] body { font-family: "PingFang SC", "Microsoft YaHei", "Noto San
 .tc-none { font-size: 12px; color: var(--text-secondary); padding: 6px 8px; }
 .link-button { background: none; border: none; padding: 0; color: var(--accent); cursor: pointer; font: inherit; text-decoration: underline; }
 .search-section-title { flex-shrink: 0; white-space: nowrap; }
+
+/* iRepairLab BV: the board's own toolbar (ribbon) gets finger-sized targets
+   on touch screens too — 28px icons were the hardest thing to hit on an iPad.
+   40px, not 44, so the ribbon still fits one row on a landscape iPad. */
+@media (pointer: coarse) {
+  .board-netlines-toggle { width: 40px; height: 40px; font-size: 18px; }
+  .overlay-seg { height: 40px; }
+  .overlay-seg-axis, .overlay-history-btn { min-width: 40px; }
+  .board-sidebar-toggle { min-width: 40px; min-height: 40px; }
+}

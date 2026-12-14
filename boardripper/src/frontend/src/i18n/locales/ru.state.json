@@ -1,7 +1,7 @@
 {
   "about.author": {
     "state": "machine",
-    "src": "46f5353a",
+    "src": "124ea4c3",
     "at": "2026-12-14",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -2125,9 +2125,9 @@
   },
   "home.colour.chrome": {
     "state": "machine",
-    "src": "218e75c7",
-    "at": "2026-12-04",
-    "by": "manual:claude-fable-5.1"
+    "src": "57163429",
+    "at": "2026-12-14",
+    "by": "manual:claude-opus-5.5-session"
   },
   "home.colour.chromeReset": {
     "state": "machine",
@@ -2156,6 +2156,18 @@
   "home.display.title": {
     "state": "machine",
     "src": "ca8edac5",
+    "at": "2026-12-14",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "home.footer.basedOn": {
+    "state": "machine",
+    "src": "79254a39",
+    "at": "2026-12-14",
+    "by": "manual:claude-opus-5.5-session"
+  },
+  "home.footer.source": {
+    "state": "machine",
+    "src": "6da13add",
     "at": "2026-12-14",
     "by": "manual:claude-opus-5.5-session"
   },
@@ -11335,9 +11347,9 @@
   },
   "settings.theme.chrome.title": {
     "state": "machine",
-    "src": "218e75c7",
-    "at": "2026-12-04",
-    "by": "manual:claude-fable-5.1"
+    "src": "57163429",
+    "at": "2026-12-14",
+    "by": "manual:claude-opus-5.5-session"
   },
   "settings.theme.chromeHint": {
     "state": "machine",

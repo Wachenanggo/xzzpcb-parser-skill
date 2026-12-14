@@ -181,11 +181,22 @@ export function BoardViewerPanel(props: IDockviewPanelProps<{ boardTabId?: numbe
     const wasZero = prevLayerCountRef.current === 0;
     prevLayerCountRef.current = layerStates.length;
     if (layerStates.length > 0 && wasZero) {
+      // iRepairLab BV: on a narrow panel (iPad mini portrait, a split view)
+      // the sidebar would cover a third of the board, so it stays closed; the
+      // toggle at the top right opens it. On a wide panel it opens, and the
+      // board is refitted once so the sidebar does not cover its right edge.
+      const wide = (rootRef.current?.clientWidth ?? 0) >= 900;
+      if (!wide) return;
+      let refit = 0;
       const frame = requestAnimationFrame(() => {
         setSidebarOpen(true);
         setSidebarTab('layers');
+        refit = requestAnimationFrame(() => {
+          const r = rendererRef.current;
+          if (r) { r.fitToBoard(); r.noteFitViewpoint(); }
+        });
       });
-      return () => cancelAnimationFrame(frame);
+      return () => { cancelAnimationFrame(frame); cancelAnimationFrame(refit); };
     }
   }, [layerStates.length]);
 

@@ -866,7 +866,9 @@ export const DEFAULTS: RenderSettings = {
   overlayFloatX: 8,
   overlayFloatY: 6,
   minimapOnPan: true,
-  minimapAlways: true,
+  // iRepairLab BV: shown while panning only; pinned on it covered the top of
+  // the board on every open (and a third of it on an iPad mini).
+  minimapAlways: false,
   minimapPosition: 'center',
   minimapFloatX: 16,
   minimapFloatY: 56,
@@ -1525,6 +1527,9 @@ const ROTATE_UNLOCK_BUMPED_KEY = 'boardripper-rotate-unlock-24';
 /** 2026-11-10: the minimap defaults to always on at 60 %. An install still on
  *  the old defaults (while panning, full opacity) is moved once. */
 const MINIMAP_DEFAULTS_BUMPED_KEY = 'boardripper-minimap-defaults-v2';
+/** iRepairLab BV 2026-12-14: minimap back to "while panning". Installs that
+ *  were moved to always-on by the v2 bump are moved back once. */
+const MINIMAP_ONPAN_BUMPED_KEY = 'irepairlab-minimap-onpan-v1';
 let pendingTextFastGraduationNotice = false;
 /** True exactly once, on the first boot where the graduation migration ran
  *  against a pre-existing installation — drives the one-time "text rendering
@@ -1613,6 +1618,13 @@ function loadFromStorage(): RenderSettings {
             parsed.minimapOpacity = DEFAULTS.minimapOpacity; changed = true;
           }
           if (changed) localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+        }
+        if (!localStorage.getItem(MINIMAP_ONPAN_BUMPED_KEY)) {
+          localStorage.setItem(MINIMAP_ONPAN_BUMPED_KEY, '1');
+          if (parsed.minimapAlways === true) {
+            parsed.minimapAlways = false; parsed.minimapOnPan = true;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+          }
         }
         if (!localStorage.getItem(PIN_LABEL_FLOOR_BUMPED_KEY)) {
           localStorage.setItem(PIN_LABEL_FLOOR_BUMPED_KEY, '1');

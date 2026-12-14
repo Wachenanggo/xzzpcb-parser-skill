@@ -2981,7 +2981,7 @@ function ThemeTab() {
       />
 
       <TokenPickerBlock
-        title={/* i18n: the interface "chrome": toolbar, status bar, tab strip surfaces */ t('settings.theme.chrome.title', 'Chrome')}
+        title={/* i18n: the interface "chrome": toolbar, status bar, tab strip surfaces */ t('settings.theme.chrome.title', 'Toolbars')}
         effective={effectiveChrome}
         override={overrides.chrome}
         onChange={(h) => themeStore.setChrome(h)}

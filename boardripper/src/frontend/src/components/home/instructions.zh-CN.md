@@ -1,4 +1,4 @@
-<!-- i18n: translated from instructions.md @12f568ecb00d; machine translation, not yet vetted -->
+<!-- i18n: translated from instructions.md @31cd6a2a9bc9; machine translation, not yet vetted -->
 
 # 入门
 
@@ -33,7 +33,7 @@ iRepairLab BV 设计为在 NAS 或工作站上的 Docker 容器里运行。它�
 - 也可以拖入 PDF 原理图。它会在侧面板中打开，并与点位图关联。
 - 不能拖放（平板、手机）？使用工具栏上的 **打开** 按钮。同时选中点位图和它的
   PDF，两个都会打开。
-- **⌘O** / **⌘P** 打开同一个文件选择框。
+- **Ctrl+O** / **Ctrl+P**（Mac 上为 **⌘O** / **⌘P**）打开同一个文件选择框。
 <!-- docker-only -->
 - 在 Docker 中，打开 **资料库** 选项卡，点击任意一块板。
 <!-- /docker-only -->
@@ -68,11 +68,11 @@ iRepairLab BV 设计为在 NAS 或工作站上的 Docker 容器里运行。它�
 
 浮在板上的小按钮作用于当前点位图：
 
-- **☰** 打开选项卡内的面板：**信息**、**图层**、**搜索**、**版本** 和
-  **工作清单**。单层板默认打开信息，多层板默认打开图层。
+- 点位图右上角的 **面板** 按钮打开 **信息**、**图层**、**搜索**、**版本** 和
+  **工作清单**。在宽屏上，多层板会自动打开它。
 - **⇶** PDF 联动、平移/缩放互换、适应窗口、悬停信息、**◐** 选中调暗、
   信号连线、背面透视。
-- 右键点击元件：隐藏、置于底层、复制、在 PDF 中搜索、加入工作清单。如果有
+- 右键点击元件（平板上：长按）：隐藏、置于底层、复制、在 PDF 中搜索、加入工作清单。如果有
   **OpenBoardData** 的二极体值和电压数据，也会显示在这里。
 - **Shift+点击** 元件，把它加入 **工作清单**。工作清单记录一次维修的标记和
   备注，可以导出。
@@ -97,12 +97,11 @@ iRepairLab BV 设计为在 NAS 或工作站上的 Docker 容器里运行。它�
 ## 小技巧
 
 - 可以打开多个点位图，每个都有自己的选项卡。拖动选项卡可以分屏显示。
-- 点位图会与内置的参考数据库（品牌、系列、型号）进行匹配，并缓存在 IndexedDB
-  中，所以再次打开是瞬间完成的。
+- 打开过的点位图缓存在本设备的 IndexedDB 中，再次打开即刻完成。
 - 原理图 PDF 中维修店的水印可以过滤掉（设置 ▸ PDF）。
 
 ## 反馈
 
 发现解析问题或显示错误？请在
-[GitHub](https://github.com/alexeyinwerp/boardripper/issues) 上提交 issue。
+[GitHub](https://github.com/Wachenanggo/xzzpcb-parser-skill/issues) 上提交 issue。
 附上样本文件会很有帮助。

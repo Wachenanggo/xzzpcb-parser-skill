@@ -102,7 +102,7 @@ function InfoBadge() {
             <p>
               {t('about.intro', 'iRepairLab BV is a browser boardview workbench for electronics repair. Free software under AGPL-3.0 — no accounts, no telemetry; your boards stay on your machine.')}
             </p>
-            <p className="info-dropdown-author">{t('about.author', 'Original BoardRipper by Alexey Lavrov — RipperDoc, Munich. Modified for iRepairLab BV.')}</p>
+            <p className="info-dropdown-author">{t('about.author', 'Based on software by Alexey Lavrov (RipperDoc, Munich), modified for iRepairLab BV.')}</p>
             <div className="info-dropdown-links">
               <a href="https://www.ripperdoc.de/boardripper/" target="_blank" rel="noopener noreferrer">{/* i18n: link to the upstream project website */ t('about.website', 'Upstream website')}</a>
               <a href="https://github.com/AlexeyInwerp/BoardRipper" target="_blank" rel="noopener noreferrer">{/* i18n: link to the upstream source code repository */ t('about.source', 'Upstream source (AGPL-3.0)')}</a>

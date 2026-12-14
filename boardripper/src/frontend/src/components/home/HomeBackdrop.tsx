@@ -971,7 +971,7 @@ function InterfaceColorPickers() {
         rowTooltip={t('home.colour.backgroundTip', 'Canvas + interactive surface tier. Drives --bg-primary; --bg-secondary cascades 6% lighter.')}
       />
       <UiPickerRow
-        label={/* i18n: "chrome" = the toolbar, status and tab strips around the content; one word, row label */ t('home.colour.chrome', 'Chrome')}
+        label={/* i18n: "chrome" = the toolbar, status and tab strips around the content; one word, row label */ t('home.colour.chrome', 'Toolbars')}
         effective={overrides.chrome ?? themeChrome}
         override={overrides.chrome}
         onChange={(h) => themeStore.setChrome(h)}
@@ -1176,15 +1176,16 @@ declare const __APP_VERSION__: string;
 // Legal notice (AGPL-3.0 §5d): name, licence, and where the source is — ours
 // and the upstream project this is built on.
 function Footer() {
+  const t = useT();
   return (
     <footer className="home-footer" translate="no">
       iRepairLab BV v{__APP_VERSION__} · AGPL-3.0 ·{' '}
       <a href="https://github.com/Wachenanggo/xzzpcb-parser-skill/tree/irepairlab-bv" target="_blank" rel="noreferrer" className="home-footer-link">
-        Source
+        {t('home.footer.source', 'Source')}
       </a>
-      {' '}· based on{' '}
+      {' '}· {t('home.footer.basedOn', 'based on work by')}{' '}
       <a href="https://github.com/AlexeyInwerp/BoardRipper" target="_blank" rel="noreferrer" className="home-footer-link">
-        BoardRipper
+        Alexey Lavrov
       </a>
     </footer>
   );
