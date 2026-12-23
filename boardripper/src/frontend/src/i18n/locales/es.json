@@ -2288,6 +2288,7 @@
   "sidebar.show": "Mostrar barra lateral",
   "sidebar.tab.assistant": "Asistente",
   "sidebar.tab.debug": "Depuración",
+  "sidebar.tab.diagnose": "Diagnosticar",
   "sidebar.tab.history": "Historial",
   "sidebar.tab.library": "Biblioteca",
   "sidebar.tab.settings": "Ajustes",

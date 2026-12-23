@@ -13733,6 +13733,12 @@
     "at": "2026-11-29",
     "by": "fork:yueqihe@c192dd3"
   },
+  "sidebar.tab.diagnose": {
+    "state": "machine",
+    "src": "3f1c632a",
+    "at": "2026-12-23",
+    "by": "manual:claude-session"
+  },
   "sidebar.tab.history": {
     "state": "machine",
     "src": "90ccd649",

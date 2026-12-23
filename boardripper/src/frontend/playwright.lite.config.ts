@@ -12,11 +12,13 @@ const DIST_PORT = process.env.LITE_DIST_PORT ? Number(process.env.LITE_DIST_PORT
 
 export default defineConfig({
   testDir: './tests',
-  testMatch: /(web-lite|folder-library-handle|library-search-hits|global-search-library)\.spec\.ts/,
+  testMatch: /(web-lite|folder-library-handle|library-search-hits|global-search-library|diagnose-panel)\.spec\.ts/,
   timeout: 30000,
   retries: 0,
   use: {
     headless: true,
+    // A preinstalled browser, for machines where Playwright cannot download its own.
+    launchOptions: { executablePath: process.env.PW_CHROMIUM || undefined },
     screenshot: 'only-on-failure',
   },
   projects: [

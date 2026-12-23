@@ -46,6 +46,7 @@ import { UpdatePrompt } from './components/UpdatePrompt';
 import { BackgroundLoadBanner } from './components/BackgroundLoadBanner';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { getAllExtensions, getFileExtension } from './parsers';
+import { caseStore } from './sequencer/case-store';
 import { themeStore } from './store/themes';
 import { updateStore } from './store/update-store';
 import { databankStore, captureDroppedFolder } from './store/databank-store';
@@ -168,6 +169,11 @@ function App() {
   // triggered the load. See databank-store.ts:_runStartupLoad.
   useEffect(() => {
     void databankStore.ensureLoaded();
+  }, []);
+
+  // Repair cases, and `/?ticket=…` links from the Service Desk.
+  useEffect(() => {
+    void caseStore.init().then(() => { if (caseStore.link) showSidebarTab('diagnose'); });
   }, []);
 
   // Deeplink: `/?board=<board_key>&net=<net_name>` opens a library board and

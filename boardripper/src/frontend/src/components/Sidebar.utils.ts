@@ -16,7 +16,7 @@
  * Refresh can only HMR a file whose only exports are React components.
  */
 
-import { IconBooks, IconHistory, IconCalculator, IconBug, IconSettings, IconMessageChatbot } from '@tabler/icons-react';
+import { IconBooks, IconHistory, IconCalculator, IconBug, IconSettings, IconMessageChatbot, IconStethoscope } from '@tabler/icons-react';
 import { msg, type MessageRef } from '../i18n';
 import type { Icon } from '@tabler/icons-react';
 import { isLiteBuild } from '../store/build-mode';
@@ -35,7 +35,7 @@ export const MIN_WIDTH = 200;
 export const MAX_WIDTH_RATIO = 0.5; // never wider than half the screen
 
 export type SidebarSide = 'left' | 'right';
-export type SidebarTab = 'library' | 'history' | 'tools' | 'assistant' | 'settings' | 'debug';
+export type SidebarTab = 'library' | 'history' | 'diagnose' | 'tools' | 'assistant' | 'settings' | 'debug';
 export type SidebarStage = 'open' | 'icons' | 'hidden';
 
 export interface SidebarTabDef {
@@ -53,6 +53,7 @@ export interface SidebarTabDef {
 export const TABS: readonly SidebarTabDef[] = [
   { id: 'library',  label: msg('sidebar.tab.library', 'Library'),  icon: IconBooks,      group: 'top' },
   { id: 'history',  label: msg('sidebar.tab.history', 'History'),  icon: IconHistory,    group: 'top' },
+  { id: 'diagnose', label: /* i18n: sidebar destination: fault finding on the open board (a verb) */ msg('sidebar.tab.diagnose', 'Diagnose'), icon: IconStethoscope, group: 'top' },
   { id: 'tools',    label: /* i18n: sidebar destination: calculators and utilities */ msg('sidebar.tab.tools', 'Tools'),    icon: IconCalculator, group: 'top' },
   // The assistant runs on the backend (keys, tool loop); the lite build has none.
   ...(isLiteBuild() ? [] : [{ id: 'assistant', label: msg('sidebar.tab.assistant', 'Assistant'), icon: IconMessageChatbot, group: 'top' }]),

@@ -553,6 +553,7 @@
   "sidebar.search.typeComponent": "one-letter badge on a search suggestion: it is a component",
   "sidebar.search.typeNet": "one-letter badge on a search suggestion: it is a net",
   "sidebar.tab.debug": "sidebar destination: the debug log and diagnostics",
+  "sidebar.tab.diagnose": "sidebar destination: fault finding on the open board (a verb)",
   "sidebar.tab.tools": "sidebar destination: calculators and utilities",
   "slide.colour": "{hex} is the colour's hex code",
   "slide.guide.keys": "{mod} is the modifier key, ⌘ or Ctrl; ⌫ is the delete key",

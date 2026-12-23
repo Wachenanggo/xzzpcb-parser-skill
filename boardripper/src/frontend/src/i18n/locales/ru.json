@@ -2288,6 +2288,7 @@
   "sidebar.show": "Показать боковую панель",
   "sidebar.tab.assistant": "Ассистент",
   "sidebar.tab.debug": "Отладка",
+  "sidebar.tab.diagnose": "Диагностика",
   "sidebar.tab.history": "История",
   "sidebar.tab.library": "Библиотека",
   "sidebar.tab.settings": "Настройки",

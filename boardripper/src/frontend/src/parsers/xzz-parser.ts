@@ -1,4 +1,4 @@
-import type { BoardData, BoardText, Part, Pin, Nail, Point, Trace, SilkscreenPath, Pad, DiodeReading, DiodeReferenceChannel } from './types';
+import type { BoardData, BoardText, Part, Pin, Nail, Point, Trace, SilkscreenPath, Pad, DiodeReading, StoredVoltage, DiodeReferenceChannel } from './types';
 import { computeBBox, buildNets } from './types';
 import { detectXMirrorByPinDirection } from './mirror-detect';
 import { classifyComponents, pairMajors, decideSide, unionBBox, makeRegionLookup, splitSymmetricLoop, synthesizeMissingHalf, type OutlineComponent, type ComponentPair, type CopperVotes } from './xzz-boards';
@@ -1474,13 +1474,16 @@ export interface XzzTailAnnotations {
    *  problems" files write a reading per net, not per pin). Keyed by the
    *  file's net name, before `netAliases`. */
   netDiodes: Map<string, DiodeReading>;
+  /** Reference voltage per net, from `NET=value` lines of the `===电压`
+   *  section, in volts. Keyed by the file's net name, before `netAliases`. */
+  netVoltages: Map<string, StoredVoltage>;
 }
 
 function emptyAnnotations(): XzzTailAnnotations {
   return {
     diodes: new Map(), diodesByAlias: new Map(),
     partAliases: new Map(), netAliases: new Map(), encoding: 'none',
-    netDescriptions: new Map(), partValues: new Map(), netDiodes: new Map(),
+    netDescriptions: new Map(), partValues: new Map(), netDiodes: new Map(), netVoltages: new Map(),
   };
 }
 
@@ -1530,6 +1533,7 @@ export function parseXzzTailAnnotations(raw: Uint8Array): XzzTailAnnotations {
   }
   out.netDescriptions = parseNetGlossary(tail);
   out.netDiodes = parseNetReadings(tail);
+  out.netVoltages = parseNetVoltages(tail);
   return out;
 }
 
@@ -1640,6 +1644,33 @@ function parseNetReadings(tail: Uint8Array): Map<string, DiodeReading> {
     if (v) section.push([line.slice(0, eq), v]);
   }
   flush();
+  return out;
+}
+
+/** `NET=value` lines of the `===电压` section: a stored reference voltage per
+ *  net. Same value rules as the boardviewer skill's obdata_parser.js
+ *  (`0v70` → 0.70, comma decimals, trailing V). A value that does not parse as
+ *  a number is dropped, never guessed. */
+function parseNetVoltages(tail: Uint8Array): Map<string, StoredVoltage> {
+  const out = new Map<string, StoredVoltage>();
+  let inside = false;
+  let start = 0;
+  for (let i = 0; i <= tail.length; i++) {
+    if (i < tail.length && tail[i] !== 0x0a) continue;
+    const line = decodeXzzText(tail.subarray(start, i)).replace(/\r$/, '');
+    start = i + 1;
+    if (line.startsWith('===')) { inside = line.slice(3).trim() === '电压'; continue; }
+    if (!inside || line.startsWith('=')) continue;
+    const eq = line.indexOf('=');
+    if (eq <= 0) continue;
+    const raw = line.slice(eq + 1).trim();
+    const norm = raw.replace(/,/g, '.').replace(/^(\d+)v(\d+)$/i, '$1.$2').replace(/v$/i, '');
+    if (!/^[+-]?\d*\.?\d+$/.test(norm)) continue;
+    for (const name of line.slice(0, eq).split('/')) {
+      const net = name.trim();
+      if (net && !out.has(net)) out.set(net, { raw, volts: Number(norm) });
+    }
+  }
   return out;
 }
 
@@ -3209,6 +3240,8 @@ export function parseXZZ(buffer: ArrayBuffer): BoardData {
   // still benefits from the rest in a search or a list.
   const netDescriptions = new Map<string, string>();
   for (const [net, text] of tail.netDescriptions) netDescriptions.set(tail.netAliases.get(net) ?? net, text);
+  const netVoltages = new Map<string, StoredVoltage>();
+  for (const [net, v] of tail.netVoltages) netVoltages.set(tail.netAliases.get(net) ?? net, v);
   if (netDescriptions.size > 0) {
     const boardNets = new Set(parts.flatMap(p => p.pins.map(pin => pin.net)));
     let onBoard = 0;
@@ -3267,6 +3300,7 @@ export function parseXZZ(buffer: ArrayBuffer): BoardData {
     diodeReference,
     ...(annotations ? { annotations } : {}),
     ...(netDescriptions.size > 0 ? { netDescriptions } : {}),
+    ...(netVoltages.size > 0 ? { netVoltages } : {}),
     traces: traces.length > 0 ? traces : undefined,
     vias: vias.length > 0 ? vias : undefined,
     silkscreen: silkscreen.length > 0 ? silkscreen : undefined,

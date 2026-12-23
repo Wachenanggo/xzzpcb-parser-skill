@@ -3,6 +3,7 @@ import { useT } from '../i18n/react';
 import { IconLayoutSidebar, IconLayoutSidebarRight } from '@tabler/icons-react';
 import { LibraryPanel } from '../panels/LibraryPanel';
 import { SettingsPanel } from '../panels/SettingsPanel';
+import { DiagnosePanel } from '../panels/DiagnosePanel';
 import { ToolsPanel } from '../panels/ToolsPanel';
 import { AssistantPanel } from '../panels/AssistantPanel';
 import { HistoryPanel } from '../panels/HistoryPanel';
@@ -201,6 +202,15 @@ export function Sidebar() {
             <HistoryPanel />
           </PanelErrorBoundary>
         </div>
+        {activeTab === 'diagnose' && (
+          // Mounted only while open: it follows the board selection, and cases
+          // and readings live in sequencer/case-store.
+          <div style={{ display: 'flex', flex: 1, minHeight: 0, flexDirection: 'column' }}>
+            <PanelErrorBoundary label={t('sidebar.tab.diagnose', 'Diagnose')}>
+              <DiagnosePanel />
+            </PanelErrorBoundary>
+          </div>
+        )}
         <div style={{ display: activeTab === 'tools' ? 'flex' : 'none', flex: 1, minHeight: 0, flexDirection: 'column' }}>
           <PanelErrorBoundary label={t('sidebar.tab.tools', 'Tools')}>
             <ToolsPanel />

@@ -1,0 +1,217 @@
+/** Repair cases on this device (IndexedDB) and the ticket link. Board files
+ *  are never stored here or sent anywhere; a case keeps the file's name and
+ *  hash. */
+import { Emitter } from '../store/emitter';
+import { boardStore } from '../store/board-store';
+import { createStoreHook } from '../hooks/createStoreHook';
+import { log } from '../store/log-store';
+import { fromImported, newCase, sameBoard, toSchemaCase, type CaseBoard, type CaseClaim, type RepairCase } from './repair-case';
+import { measurementProblems, parseReading, type Measurement, type MeasurementDraft } from './measurements';
+import { dropTicketLink, fetchContext, isTrustedDesk, sendCase, takeTicketLink, trustDesk, type TicketLink } from './ticket-link';
+
+const DB = 'irepairlab-cases';
+const STORE = 'cases';
+const CURRENT_KEY = 'irepairlab-current-case';
+
+function openDb(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const r = indexedDB.open(DB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(STORE, { keyPath: 'id' });
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+  });
+}
+
+async function withStore<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  const db = await openDb();
+  try {
+    return await new Promise<T>((resolve, reject) => {
+      const tx = db.transaction(STORE, mode);
+      const req = fn(tx.objectStore(STORE));
+      tx.oncomplete = () => resolve(req.result);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  } finally { db.close(); }
+}
+
+const hashes = new WeakMap<File, Promise<string | null>>();
+function fileHash(file: File): Promise<string | null> {
+  let h = hashes.get(file);
+  if (!h) {
+    h = file.arrayBuffer()
+      .then(b => crypto.subtle.digest('SHA-256', b))
+      .then(d => [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, '0')).join(''))
+      .catch(() => null);
+    hashes.set(file, h);
+  }
+  return h;
+}
+
+/** Identity of the board in the active tab, hashed when its bytes are here. */
+export async function activeBoardIdentity(): Promise<CaseBoard | null> {
+  const board = boardStore.board;
+  if (!board) return null;
+  const fileName = boardStore.fileName, format = board.format;
+  const file = boardStore.getActiveFile();
+  return { fileName, format, sha256: file ? await fileHash(file) : null };
+}
+
+class CaseStore extends Emitter {
+  cases: RepairCase[] = [];
+  currentId: string | null = null;
+  link: TicketLink | null = null;
+  /** A desk this device has not accepted yet; nothing is sent until it is. */
+  deskToConfirm: string | null = null;
+  syncState: 'idle' | 'busy' | 'saved' | 'error' = 'idle';
+  syncMessage = '';
+  error = '';
+  private loading: Promise<void> | null = null;
+  /** Writes run one after another, so a slow one cannot overwrite a newer. */
+  private writes: Promise<void> = Promise.resolve();
+
+  get current(): RepairCase | null { return this.cases.find(c => c.id === this.currentId) ?? null; }
+
+  init(): Promise<void> {
+    this.loading ??= this.load();
+    return this.loading;
+  }
+
+  private async load(): Promise<void> {
+    try {
+      this.cases = (await withStore<RepairCase[]>('readonly', s => s.getAll())).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    } catch (e) { this.error = `Saved cases could not be read: ${String(e)}`; log.ui.error(this.error); }
+    try { this.currentId = localStorage.getItem(CURRENT_KEY); } catch { /* none */ }
+    if (!this.current) this.currentId = null;
+    this.link = takeTicketLink();
+    if (this.link) {
+      const known = this.cases.find(c => c.ticket === this.link!.ticket && c.status === 'open');
+      if (known) this.select(known.id); else this.create({ ticket: this.link.ticket });
+      if (this.link.desk) {
+        if (isTrustedDesk(this.link.desk)) void this.pullContext(); else this.deskToConfirm = this.link.desk;
+      }
+    }
+    this.notify();
+  }
+
+  acceptDesk(): void {
+    if (!this.deskToConfirm) return;
+    trustDesk(this.deskToConfirm);
+    this.deskToConfirm = null;
+    this.notify();
+    void this.pullContext();
+  }
+
+  rejectDesk(): void {
+    this.deskToConfirm = null;
+    this.link = this.link && { ...this.link, desk: null, grant: null };
+    dropTicketLink();
+    this.notify();
+  }
+
+  private async pullContext(): Promise<void> {
+    const link = this.link;
+    const c = this.current;
+    if (!link || !c) return;
+    this.setSync('busy', 'Reading the ticket');
+    try {
+      const x = await fetchContext(link);
+      if (x.ticket.number !== link.ticket) throw new Error('The Service Desk answered for a different ticket.');
+      this.patch(c.id, {
+        family: c.family === 'unknown' ? x.device.family : c.family,
+        model: c.model ?? x.device.model, boardId: c.boardId ?? x.device.board_number, revision: c.revision ?? x.device.board_revision,
+        symptom: c.symptom || x.symptom, technician: c.technician ?? x.technician,
+      });
+      this.setSync('idle', `Linked to ${link.ticket}`);
+    } catch (e) { this.setSync('error', e instanceof Error ? e.message : String(e)); }
+  }
+
+  async sync(): Promise<void> {
+    const c = this.current, link = this.link;
+    if (!c || !link || link.ticket !== c.ticket || this.deskToConfirm) return;
+    this.setSync('busy', 'Saving to the ticket');
+    try {
+      const r = await sendCase(link, { case: toSchemaCase(c) });
+      this.setSync('saved', `Saved to ${link.ticket} (${r.measurements} readings)`);
+    } catch (e) { this.setSync('error', e instanceof Error ? e.message : String(e)); }
+  }
+
+  private setSync(state: CaseStore['syncState'], message: string): void { this.syncState = state; this.syncMessage = message; this.notify(); }
+
+  select(id: string | null): void {
+    this.currentId = id;
+    try { if (id) localStorage.setItem(CURRENT_KEY, id); else localStorage.removeItem(CURRENT_KEY); } catch { /* not remembered */ }
+    this.syncState = 'idle'; this.syncMessage = '';
+    this.notify();
+  }
+
+  create(init: Partial<RepairCase> = {}): RepairCase {
+    const c = newCase(init);
+    this.cases = [c, ...this.cases];
+    this.save(c);
+    this.select(c.id);
+    // Ask the browser not to evict the cases when storage runs low.
+    void navigator.storage?.persist?.().catch(() => false);
+    return c;
+  }
+
+  patch(id: string, change: Partial<RepairCase>): void {
+    const old = this.cases.find(c => c.id === id);
+    if (!old) return;
+    const c = { ...old, ...change, id, updatedAt: new Date().toISOString() };
+    this.cases = this.cases.map(x => x.id === id ? c : x);
+    if (this.syncState === 'saved') { this.syncState = 'idle'; this.syncMessage = 'Changed since the last save to the ticket'; }
+    this.save(c);
+    this.notify();
+  }
+
+  private save(c: RepairCase): void {
+    this.writes = this.writes
+      .then(() => withStore('readwrite', s => s.put(c)))
+      .then(() => { if (this.error) { this.error = ''; this.notify(); } })
+      .catch(e => { this.error = `Not saved on this device: ${String(e)}. Export the case before closing.`; log.ui.error(this.error); this.notify(); });
+  }
+
+  async remove(id: string): Promise<void> {
+    await this.writes;
+    await withStore('readwrite', s => s.delete(id));
+    this.cases = this.cases.filter(c => c.id !== id);
+    if (this.currentId === id) this.select(null);
+    this.notify();
+  }
+
+  /** Record a reading, or return what is wrong with it. */
+  async addMeasurement(d: MeasurementDraft, now = new Date()): Promise<string[]> {
+    const problems = measurementProblems(d);
+    if (problems.length) return problems;
+    const board = await activeBoardIdentity();
+    let c = this.current ?? this.create();
+    if (board && c.board && !sameBoard(board, c.board)) return [`This case is for ${c.board.fileName}. Open that board, or start a new case for ${board.fileName}.`];
+    const reading = parseReading(d.text, d.kind)!;
+    const { text: _text, ...rest } = d;
+    const m: Measurement = { ...rest, reading, id: `m${now.getTime().toString(36)}${Math.random().toString(36).slice(2, 5)}`, at: now.toISOString(), boardFile: board?.fileName ?? null, boardSha256: board?.sha256 ?? null };
+    c = this.cases.find(x => x.id === c.id)!;
+    this.patch(c.id, { measurements: [...c.measurements, m], board: c.board ?? board, technician: c.technician ?? d.technician });
+    return [];
+  }
+
+  addClaim(claim: Omit<CaseClaim, 'id' | 'at'>): void {
+    const c = this.current ?? this.create();
+    this.patch(c.id, { claims: [...c.claims, { ...claim, id: `C${c.claims.length + 1}-${Date.now().toString(36)}`, at: new Date().toISOString() }] });
+  }
+
+  importJson(text: string): void {
+    const c = fromImported(JSON.parse(text));
+    if (this.cases.some(x => x.id === c.id)) c.id = `${c.id}-imported-${Date.now().toString(36)}`;
+    this.cases = [c, ...this.cases];
+    this.save(c);
+    this.select(c.id);
+  }
+}
+
+export const caseStore = new CaseStore();
+
+export const useCaseStore = createStoreHook(caseStore, () => ({
+  cases: caseStore.cases, current: caseStore.current, link: caseStore.link, deskToConfirm: caseStore.deskToConfirm,
+  syncState: caseStore.syncState, syncMessage: caseStore.syncMessage, error: caseStore.error,
+}));

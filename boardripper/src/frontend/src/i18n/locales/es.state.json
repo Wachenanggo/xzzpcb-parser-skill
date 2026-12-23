@@ -13733,6 +13733,12 @@
     "at": "2026-12-08",
     "by": "manual:claude-opus-5.5-session"
   },
+  "sidebar.tab.diagnose": {
+    "state": "machine",
+    "src": "3f1c632a",
+    "at": "2026-12-23",
+    "by": "manual:claude-session"
+  },
   "sidebar.tab.history": {
     "state": "machine",
     "src": "90ccd649",

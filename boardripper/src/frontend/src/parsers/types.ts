@@ -74,6 +74,13 @@ export interface DiodeReading {
   source: DiodeSource;
 }
 
+/** A per-net reference voltage carried by the board file. */
+export interface StoredVoltage {
+  /** Token as stored, e.g. "3.3", "0v70". */
+  raw: string;
+  volts: number;
+}
+
 /** Descriptor for a board's XZZ-baked diode channel; presence on `BoardData`
  *  gates the XZZ source's UI. (The OBD source is gated independently by an OBD
  *  match existing for the board.) */
@@ -434,6 +441,11 @@ export interface BoardData {
    *  prose (Chinese on every file seen). Includes nets this board does not
    *  carry. Absent when the file has no glossary. */
   netDescriptions?: Map<string, string>;
+
+  /** Net name → reference voltage the file stores (XZZ `===电压`). It is what
+   *  the file's author recorded, not a measurement of the board on the bench,
+   *  and the file does not say which power state it belongs to. */
+  netVoltages?: Map<string, StoredVoltage>;
 }
 
 export interface BomAlternateCluster {

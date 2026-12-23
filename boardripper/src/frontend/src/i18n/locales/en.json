@@ -2288,6 +2288,7 @@
   "sidebar.show": "Show sidebar",
   "sidebar.tab.assistant": "Assistant",
   "sidebar.tab.debug": "Debug",
+  "sidebar.tab.diagnose": "Diagnose",
   "sidebar.tab.history": "History",
   "sidebar.tab.library": "Library",
   "sidebar.tab.settings": "Settings",

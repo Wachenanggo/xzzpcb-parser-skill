@@ -2288,6 +2288,7 @@
   "sidebar.show": "Seitenleiste zeigen",
   "sidebar.tab.assistant": "Assistent",
   "sidebar.tab.debug": "Debug",
+  "sidebar.tab.diagnose": "Diagnose",
   "sidebar.tab.history": "Verlauf",
   "sidebar.tab.library": "Bibliothek",
   "sidebar.tab.settings": "Einstellungen",

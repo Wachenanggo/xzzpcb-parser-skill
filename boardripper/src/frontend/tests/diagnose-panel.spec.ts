@@ -1,0 +1,179 @@
+/**
+ * Diagnose panel (iRepairLab BV). Runs in the lite config, on the dev server
+ * and on the built bundle. The board is a synthetic XZZ file, so this proves
+ * the pipeline and the UI, not support for a real board.
+ */
+import { test, expect, type Page } from '@playwright/test';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const dir = path.dirname(fileURLToPath(import.meta.url));
+const XZZ = path.resolve(dir, '../../../../tests/fixtures/synthetic_documented_xor.pcb');
+const BVR = path.resolve(dir, '../public/samples/test-board.bvr');
+const SHOTS = process.env.SHOTS;
+
+const id = (p: Page, t: string) => p.getByTestId(t);
+const tab = (p: Page, t: string) => id(p, `dx-tab-${t}`).click();
+
+async function open(page: Page, query = '') {
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.goto(query || '.');
+  await page.waitForLoadState('networkidle');
+  await id(page, 'file-input').setInputFiles(XZZ);
+  await expect(id(page, 'statusbar')).toContainText('Components:', { timeout: 15000 });
+  if (!await id(page, 'diagnose-panel').isVisible()) await page.locator('[data-sidebar-tab="diagnose"]').first().click();
+  await expect(id(page, 'diagnose-panel')).toBeVisible();
+  return errors;
+}
+async function pick(page: Page, what: string) {
+  await id(page, 'dx-find').fill(what);
+  await id(page, 'dx-find').press('Enter');
+}
+async function record(page: Page, reading: string) {
+  await id(page, 'dx-safe').check();
+  await id(page, 'dx-reading').fill(reading);
+  await id(page, 'dx-save').click();
+}
+
+for (const [name, viewport, touch] of [['desktop', { width: 1366, height: 860 }, false], ['ipad-landscape', { width: 1180, height: 820 }, true], ['ipad-portrait', { width: 820, height: 1180 }, true]] as const) {
+  test.describe(name, () => {
+    test.use({ viewport, hasTouch: touch });
+    test('inspect, trace, test, record, report', async ({ page }) => {
+      const errors = await open(page);
+      await tab(page, 'inspect');
+      await pick(page, 'C1');
+      await expect(id(page, 'dx-component')).toContainText('10uF');
+      await id(page, 'dx-component').getByRole('button', { name: 'PP_VDD_MAIN' }).click();
+      await expect(id(page, 'dx-net')).toContainText('4 pins on 4 components');
+      await expect(id(page, 'dx-net')).toContainText('main supply');
+
+      await tab(page, 'trace');
+      await expect(id(page, 'dx-graph')).toContainText('L1');
+      await id(page, 'dx-path-to').fill('pp_batt_vcc');
+      await expect(id(page, 'dx-path')).toContainText('L1');
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}-trace.png` });
+
+      await tab(page, 'assist');
+      await expect(id(page, 'dx-next')).toContainText('0.412 (diode reading stored in the board file)');
+      await id(page, 'dx-take').click();
+      await expect(id(page, 'dx-point')).toContainText('PP_VDD_MAIN');
+      // Not ticked for the technician, and nothing is saved without it.
+      await expect(id(page, 'dx-safe')).not.toBeChecked();
+      await id(page, 'dx-reading').fill('0.02');
+      await id(page, 'dx-save').click();
+      await expect(id(page, 'dx-problems')).toBeVisible();
+      await expect(id(page, 'dx-readings')).toHaveCount(0);
+      await record(page, '0.02');
+      await expect(id(page, 'dx-readings')).toContainText('PP_VDD_MAIN');
+      // The next test follows from the reading: confirm in ohms, then the far side of L1.
+      await tab(page, 'assist');
+      await expect(id(page, 'dx-next')).toContainText('Resistance');
+      await id(page, 'dx-take').click();
+      await record(page, '0.4');
+      await expect(id(page, 'dx-readings').locator('li')).toHaveCount(2);
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}-measure.png` });
+
+      await tab(page, 'assist');
+      await expect(id(page, 'dx-assist')).toContainText('Hypotheses, not verdicts');
+      await expect(id(page, 'dx-next')).toContainText('PP_BATT_VCC');
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}-assist.png` });
+
+      await tab(page, 'charging');
+      await expect(id(page, 'diagnose-panel')).toContainText('No charger with a checked pin map');
+      await tab(page, 'cases');
+      const [dl] = await Promise.all([page.waitForEvent('download'), id(page, 'dx-report').click()]);
+      expect(dl.suggestedFilename()).toMatch(/-report\.html$/);
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}-cases.png` });
+
+      const panel = await id(page, 'diagnose-panel').evaluate(e => ({ over: e.scrollWidth - e.clientWidth, small: [...e.querySelectorAll('.dx-tabs button, .dx-btn')].filter(b => b.getBoundingClientRect().height < 32).length }));
+      expect(panel).toEqual({ over: 0, small: 0 });
+      expect(errors).toEqual([]);
+    });
+  });
+}
+
+test('readings survive a reload and never mix with another board', async ({ page }) => {
+  await open(page);
+  await pick(page, 'C1');
+  await tab(page, 'measure');
+  await pick(page, 'PP_VDD_MAIN');
+  await record(page, '12');
+  await expect(id(page, 'dx-readings')).toContainText('12');
+  await page.reload();
+  await open(page);
+  await tab(page, 'measure');
+  await expect(id(page, 'dx-readings')).toContainText('12');
+  await id(page, 'file-input').setInputFiles(BVR);
+  await expect(id(page, 'statusbar')).toContainText('BVR1', { timeout: 15000 });
+  await pick(page, 'GND');
+  await record(page, '5');
+  await expect(id(page, 'dx-problems')).toContainText('This case is for synthetic_documented_xor.pcb');
+});
+
+test('a damaged file gives an error, not a board', async ({ page }) => {
+  await page.goto('.');
+  await page.waitForLoadState('networkidle');
+  await id(page, 'file-input').setInputFiles({ name: 'broken.pcb', mimeType: 'application/octet-stream', buffer: Buffer.from('XZZPCB V1.0 cut short') });
+  await page.waitForTimeout(1500);
+  await expect(page.locator('body')).not.toContainText('Components: ');
+});
+
+test.use({ actionTimeout: 5000 });
+
+test.describe('ticket link', () => {
+  let desk: Server, url = '';
+  const seen: { method: string; path: string; auth: string; body: string }[] = [];
+  let expired = false;
+  test.beforeAll(async () => {
+    desk = createServer((req, res) => {
+      let body = '';
+      req.on('data', d => { body += d; });
+      req.on('end', () => {
+        const h = { 'Access-Control-Allow-Origin': req.headers.origin ?? '', 'Access-Control-Allow-Headers': 'authorization, content-type', 'Access-Control-Allow-Methods': 'GET, PUT', 'Content-Type': 'application/json' };
+        if (req.method === 'OPTIONS') { res.writeHead(204, h).end(); return; }
+        seen.push({ method: req.method!, path: req.url!, auth: req.headers.authorization ?? '', body });
+        if (expired) { res.writeHead(401, h).end('{}'); return; }
+        res.writeHead(200, h).end(JSON.stringify(req.method === 'GET'
+          ? { ticket: { number: 'IRL-2026-0001', status: 'DIAGNOSING' }, device: { family: 'laptop', model: 'Test 14', board_number: 'TB-1', board_revision: 'A' }, symptom: 'No power', technician: 'Tech A' }
+          : { saved_at: '2026-12-23T00:00:00Z', measurements: JSON.parse(body).case.measurements.length }));
+      });
+    });
+    await new Promise<void>(r => desk.listen(0, '127.0.0.1', r));
+    url = `http://127.0.0.1:${(desk.address() as AddressInfo).port}`;
+  });
+  test.afterAll(() => { desk.close(); });
+  test.beforeEach(() => { seen.length = 0; expired = false; });
+  const grant = 'g'.repeat(43);
+
+  test('asks first, then reads the ticket and saves the case without the board file', async ({ page }) => {
+    await open(page, `./?ticket=IRL-2026-0001#desk=${encodeURIComponent(url)}&grant=${grant}`);
+    expect(page.url()).not.toContain(grant);
+    expect(seen).toEqual([]);
+    await id(page, 'dx-desk-confirm').getByRole('button', { name: 'This is our Service Desk' }).click();
+    await expect(id(page, 'dx-case')).toContainText('IRL-2026-0001');
+    await expect(id(page, 'dx-case').getByLabel('Reported fault')).toHaveValue('No power');
+    await tab(page, 'measure');
+    await pick(page, 'PP_VDD_MAIN');
+    await record(page, '0.4');
+    await expect(id(page, 'dx-readings')).toContainText('PP_VDD_MAIN');
+    await tab(page, 'cases');
+    await id(page, 'dx-sync').click();
+    await expect(id(page, 'dx-case')).toContainText('Saved to IRL-2026-0001 (1 readings)');
+    const put = seen.find(s => s.method === 'PUT')!;
+    expect(put.auth).toBe(`Bearer ${grant}`);
+    expect(put.body.length).toBeLessThan(5000);
+    expect(put.body).toContain('synthetic_documented_xor.pcb');
+    expired = true;
+    await id(page, 'dx-sync').click();
+    await expect(id(page, 'dx-case')).toContainText('expired');
+  });
+  test('sends nothing when the desk is refused', async ({ page }) => {
+    await open(page, `./?ticket=IRL-2026-0001#desk=${encodeURIComponent(url)}&grant=${grant}`);
+    await id(page, 'dx-desk-confirm').getByRole('button', { name: 'Do not connect' }).click();
+    await expect(id(page, 'dx-sync')).toHaveCount(0);
+    expect(seen).toEqual([]);
+  });
+});

@@ -1,4 +1,4 @@
-import type { BoardData, BoardRevision, BomAlternateCluster, DiodeReferenceChannel, GhostComponent, Net, Pad, Point, SilkscreenPath, Trace, Via } from '../parsers';
+import type { BoardData, BoardRevision, BomAlternateCluster, DiodeReferenceChannel, StoredVoltage, GhostComponent, Net, Pad, Point, SilkscreenPath, Trace, Via } from '../parsers';
 
 const DB_NAME = 'boardripper-cache';
 // DB_VERSION is ONLY bumped for schema changes (new/removed object stores,
@@ -173,7 +173,8 @@ const MAX_PDF_BYTES_TOTAL = 256 * 1024 * 1024;
 //     vertices failed the file); ISBOARDCUTOUT regions are not copper.
 // 120: Altium PrimitiveParameters read — "Manufacturer" + "Part number"
 //     parameters become meta.serial (manufacturer in front).
-const PARSER_VERSION = 120;
+// 121: XZZ `===电压` stored voltages read into BoardData.netVoltages.
+const PARSER_VERSION = 121;
 
 interface CachedBoard {
   key: string;
@@ -230,6 +231,8 @@ interface SerializedBoardData {
    *  glossary (99). Without these a cached board opened without them. */
   annotations?: BoardData['annotations'];
   netDescriptions?: Array<[string, string]>;
+  /** XZZ `===电压` stored voltages (121). */
+  netVoltages?: Array<[string, StoredVoltage]>;
 }
 
 interface SerializedRevision {
@@ -290,6 +293,7 @@ function serialize(board: BoardData): SerializedBoardData {
     primarySide: board.primarySide,
     diodeReference: board.diodeReference,
     annotations: board.annotations,
+    netVoltages: board.netVoltages ? Array.from(board.netVoltages.entries()) : undefined,
     netDescriptions: board.netDescriptions ? Array.from(board.netDescriptions.entries()) : undefined,
   };
 }
@@ -339,6 +343,7 @@ function deserialize(data: SerializedBoardData): BoardData | null {
       primarySide: data.primarySide,
       diodeReference: data.diodeReference,
       annotations: data.annotations,
+      netVoltages: data.netVoltages ? new Map(data.netVoltages) : undefined,
       netDescriptions: data.netDescriptions ? new Map(data.netDescriptions) : undefined,
     };
   } catch {

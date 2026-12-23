@@ -2288,6 +2288,7 @@
   "sidebar.show": "显示侧栏",
   "sidebar.tab.assistant": "助手",
   "sidebar.tab.debug": "调试",
+  "sidebar.tab.diagnose": "诊断",
   "sidebar.tab.history": "历史记录",
   "sidebar.tab.library": "资料库",
   "sidebar.tab.settings": "设置",
