@@ -18,7 +18,7 @@ jobs:
       - run: pip install playwright==1.63.0 && playwright install --with-deps chromium
       - run: python3 tests/browser_render_test.py
   app:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04 # Playwright 1.58 has no browser build for newer images
     defaults:
       run: { working-directory: boardripper/src/frontend }
     steps:
