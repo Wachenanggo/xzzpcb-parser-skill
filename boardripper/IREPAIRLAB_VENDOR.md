@@ -118,6 +118,7 @@ Reason: Circuit Sequencer's diagnostic rules on the open board. See `INTEGRATION
 
 - Added: `src/sequencer/`, `src/panels/DiagnosePanel.tsx`, `src/panels/diagnose/`,
   `scripts/sync-charging-core.mjs`, `tests/diagnose-panel.spec.ts`.
+  A case opened from a ticket has a "Back to ticket" link.
 - `src/parsers/xzz-parser.ts`, `types.ts`, `index.ts`: read the stored net voltages (`===电压`
   section) into `BoardData.netVoltages`; they were ignored.
 - `src/store/board-cache.ts`: cache the voltages; PARSER_VERSION 120 → 121 so cached boards are re-read.

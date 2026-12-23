@@ -166,6 +166,7 @@ test.describe('ticket link', () => {
     expect(put.auth).toBe(`Bearer ${grant}`);
     expect(put.body.length).toBeLessThan(5000);
     expect(put.body).toContain('synthetic_documented_xor.pcb');
+    await expect(id(page, 'dx-back')).toHaveAttribute('href', `${url}/#/t/IRL-2026-0001/board`);
     expired = true;
     await id(page, 'dx-sync').click();
     await expect(id(page, 'dx-case')).toContainText('expired');

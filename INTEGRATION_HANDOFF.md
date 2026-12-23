@@ -76,4 +76,6 @@ is short-lived, and sits after `#` so it is not sent to GitHub. The technician a
 
 1. Owner: approve the merge into `irepairlab-bv`.
 2. After the deploy: open the live site on the iPad, load a real XZZ board, and go through the six tabs.
-3. Build the Service Desk endpoints above.
+3. The Service Desk that answers these endpoints is in the private repository
+   `irepairlab-service-desk`. Its browser test opened this app from a ticket, saved a reading twice, and found one
+   reading on the ticket (synthetic board, local servers).

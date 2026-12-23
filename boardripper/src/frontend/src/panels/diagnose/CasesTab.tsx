@@ -40,7 +40,8 @@ function CaseDetail({ c, board, fileName }: { c: RepairCase; board: BoardData | 
   return (
     <section data-testid="dx-case">
       {c.ticket && <p className="dx-ticket"><b translate="no">{c.ticket}</b> <span>{syncMessage || (linked ? 'Linked to the Service Desk' : 'Open the board from the ticket to send this case')}</span>
-        {linked && <button type="button" className="dx-btn dx-btn-main" disabled={syncState === 'busy'} data-testid="dx-sync" onClick={() => void caseStore.sync()}>Save to ticket</button>}</p>}
+        {linked && <button type="button" className="dx-btn dx-btn-main" disabled={syncState === 'busy'} data-testid="dx-sync" onClick={() => void caseStore.sync()}>Save to ticket</button>}
+        {linked && <a className="dx-btn" data-testid="dx-back" href={`${link!.desk}/#/t/${encodeURIComponent(c.ticket!)}/board`}>Back to ticket</a>}</p>}
       <div className="dx-form">
         <Field label="Reported fault" value={c.symptom} onSave={v => patch({ symptom: v })} area />
         <Field label="Device type" value={c.family === 'unknown' ? '' : c.family} onSave={v => patch({ family: v || 'unknown' })} />
