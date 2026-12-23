@@ -10,7 +10,8 @@ Last updated: 2026-12-23 · Branch: `irepairlab-bv` · History: `git log`
 | Legacy viewer renders XZZ (plain + XOR, DES parts) | `python3 tests/browser_render_test.py` → 6/6 pass (2 synthetic fixtures × desktop, iPad landscape, iPad mini portrait, headless Chrome). Failed 6/6 before the blank-canvas fix. |
 | Main app (BoardRipper engine) builds | `npm ci && npm run build:lite` in `boardripper/src/frontend` |
 | App needs only `boardripper/src/frontend` | Built successfully with no other upstream folder present |
-| Diagnose tab (branch only) | Unit, parity and browser tests: `INTEGRATION_HANDOFF.md` |
+| Diagnose tab (branch only) | Unit, parity and browser tests, GitHub Actions passed on `3bf4159`: `INTEGRATION_HANDOFF.md` |
+| Link from a Service Desk ticket and back (branch only) | Service Desk browser test with this app's build and a synthetic board |
 | Pages deploy | Workflow runs succeed (app at `/`, legacy viewer at `/legacy/`) |
 
 ## Not yet verified

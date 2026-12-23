@@ -66,6 +66,8 @@ is short-lived, and sits after `#` so it is not sent to GitHub. The technician a
 | `npm run build:lite`, `npm run build:offline` | succeeded |
 | Net view, component view, next test and path on 6,000 parts | 29 ms in Node, not on an iPad |
 
+GitHub Actions `Tests` passed on `3bf4159`. The app job uses `ubuntu-24.04` because Playwright 1.58 does not support 26.04.
+
 ## Not verified
 
 - A real XZZ board. All XZZ tests use synthetic files.
