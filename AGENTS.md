@@ -81,12 +81,18 @@ Charging sequence (TI BQ24780S boards): `node sequence_charging.js <board> --ada
 - `.github/workflows/irepairlab-bv-pages.yml` builds both and publishes:
   app at `/`, legacy viewer at `/legacy/`.
 
+- The Diagnose tab is `boardripper/src/frontend/src/sequencer/` (engine) and `src/panels/diagnose/`
+  (screens). It uses `boardviewer/scripts/charging_core.js` through a generated copy: after changing that
+  file run `node scripts/sync-charging-core.mjs` in the frontend folder. Read `INTEGRATION_HANDOFF.md` first.
+
 **Tests (run before every commit that touches code):**
 
 ```bash
 node boardviewer/scripts/formats/selftest.js            # parser self-tests
 python3 tests/browser_render_test.py [real.pcb]          # legacy viewer renders XZZ boards
 (cd boardripper/src/frontend && npm ci && npm run build:lite)   # main app builds
+(cd boardripper/src/frontend && npm run test:unit && npm run i18n:check)
+(cd boardripper/src/frontend && npx playwright test --config playwright.lite.config.ts diagnose-panel)
 ```
 
 The browser test needs Python Playwright and Chrome/Chromium. Fixtures in

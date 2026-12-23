@@ -112,6 +112,20 @@ Not yet changed (known gaps):
   board-database claim (no database in the browser build), feedback link to this repository.
 - Label "Chrome" (theme colour row) renamed "Toolbars" in all languages.
 
+## Diagnostic workspace (2026-12-23)
+
+Reason: Circuit Sequencer's diagnostic rules on the open board. See `INTEGRATION_HANDOFF.md`.
+
+- Added: `src/sequencer/`, `src/panels/DiagnosePanel.tsx`, `src/panels/diagnose/`,
+  `scripts/sync-charging-core.mjs`, `tests/diagnose-panel.spec.ts`.
+- `src/parsers/xzz-parser.ts`, `types.ts`, `index.ts`: read the stored net voltages (`===电压`
+  section) into `BoardData.netVoltages`; they were ignored.
+- `src/store/board-cache.ts`: cache the voltages; PARSER_VERSION 120 → 121 so cached boards are re-read.
+- `src/components/Sidebar.tsx`, `Sidebar.utils.ts`: new "Diagnose" tab.
+- `src/App.tsx`: load saved cases; open the tab when the address has a ticket.
+- `src/index.css`: `dx-*` styles. `src/i18n/locales/*`: the tab name.
+- `playwright.lite.config.ts`: runs the new spec; `PW_CHROMIUM` can name an installed browser.
+
 ## Removed from upstream (2026-12-13)
 
 iRepairLab BV only ships the browser ("lite") build, which is built from `src/frontend`
