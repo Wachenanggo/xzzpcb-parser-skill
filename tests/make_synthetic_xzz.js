@@ -14,7 +14,14 @@
  * This is a SYNTHETIC fixture. It proves the import/render pipeline works; it
  * does not replace validation against a real board file.
  *
- * Usage: node make_synthetic_xzz.js <out.pcb> [--xor <keyByte>]
+ * Usage: node make_synthetic_xzz.js <out.pcb> [--xor <keyByte>] [--documented]
+ *
+ * --documented writes the record layout seen in real files, as documented in
+ * boardripper/src/frontend/src/parsers/xzz-parser.ts: header word 0x20 = 0x20,
+ * the refdes label first in a part, body outline on layer 17, three pad records
+ * per pin, and the text sections after the "v6v6555v6v6" marker. Both the main
+ * app and the legacy parsers read it. The default layout is a shortened one that
+ * only the legacy parsers accept.
  */
 "use strict";
 const fs = require("fs");
@@ -22,6 +29,7 @@ const path = require("path");
 const CryptoJS = require(path.join(__dirname, "../boardviewer/scripts/node_modules/crypto-js"));
 
 const MASTER_KEY = "DCFC12AC00000000";
+const DOCUMENTED = process.argv.includes("--documented");
 
 class W {
   constructor() { this.parts = []; }
@@ -48,8 +56,9 @@ function via(x, y, ro, ri, la, lb, net) {
 }
 
 // Part payload (decrypted form), then DES-encrypt it into a 0x07 DATA block.
-function part({ ref, pkg, x, y, outline, pins }) {
+function part({ ref, pkg, x, y, outline, pins, value }) {
   const sub = new W();
+  if (DOCUMENTED) return documentedPart({ ref, pkg, x, y, outline, pins, value });
   for (const [x1, y1, x2, y2] of outline) {
     sub.u8(0x05).u32(28).bytes(new W().u32(28).u32(x1).u32(y1).u32(x2).u32(y2).u32(10000).u32(0).buf);
   }
@@ -65,6 +74,28 @@ function part({ ref, pkg, x, y, outline, pins }) {
     sub.u8(0x09).u32(body.length).bytes(body);
   }
   const head = new W().u32(0).u32(0).u32(x).u32(y).u32(0).u8(1).u8(0).str(pkg).buf;
+  return encryptPart(head, sub);
+}
+
+function documentedPart({ ref, pkg, x, y, outline, pins, value }) {
+  const sub = new W();
+  const label = (text) => {
+    const b = new W().u32(17).u32(x).u32(y).u32(0).u32(0).u32(0).u8(1).u8(0).str(text).buf;
+    sub.u8(0x06).u32(b.length).bytes(b);
+  };
+  label(ref);
+  if (value) label(value);
+  for (const [x1, y1, x2, y2] of outline) sub.u8(0x05).u32(28).bytes(new W().u32(17).u32(x1).u32(y1).u32(x2).u32(y2).u32(10000).u32(0).buf);
+  for (const p of pins) {
+    const body = new W().u32(0).u32(p.x).u32(p.y).u32(0).u32(0).str(p.name);
+    for (let i = 0; i < 3; i++) body.u32(p.w).u32(p.h).u8(p.round ? 0x01 : 0x02);
+    body.u32(0).u8(0).u32(p.net).u32(0).u32(0);
+    sub.u8(0x09).u32(body.buf.length).bytes(body.buf);
+  }
+  return encryptPart(new W().u32(0).u32(0).u32(x).u32(y).u32(0).u8(1).u8(0).str(pkg).buf, sub);
+}
+
+function encryptPart(head, sub) {
   const payload = Buffer.concat([head, sub.buf]);
   payload.writeUInt32LE(payload.length - 4, 0); // part_size excludes itself
   const key = CryptoJS.enc.Hex.parse(MASTER_KEY);
@@ -78,7 +109,7 @@ function part({ ref, pkg, x, y, outline, pins }) {
 // --- Board content (raw units: 1/10000 mil; 1 mm ~= 393,701 units) --------
 const MM = 393701;
 const W_ = 30 * MM, H_ = 15 * MM;
-const NETS = { 1: "GND", 2: "PP_VDD_MAIN", 3: "I2C0_SDA" };
+const NETS = { 1: "GND", 2: "PP_VDD_MAIN", 3: "I2C0_SDA", ...(DOCUMENTED ? { 4: "PP_BATT_VCC", 5: "NC" } : {}) };
 
 const main = [
   // Board outline (layer 28) plus a rounded corner arc.
@@ -112,6 +143,16 @@ const main = [
     ],
   }),
 ];
+if (DOCUMENTED) {
+  // Two-pin parts so a net path exists: PP_VDD_MAIN - L1 - PP_BATT_VCC - J1.
+  const two = (ref, value, cx, cy, n1, n2) => part({
+    ref, value, pkg: "0402", x: cx * MM, y: cy * MM,
+    outline: [[(cx - 1) * MM, (cy - 0.5) * MM, (cx + 1) * MM, (cy - 0.5) * MM], [(cx - 1) * MM, (cy + 0.5) * MM, (cx + 1) * MM, (cy + 0.5) * MM]],
+    pins: [{ name: "1", x: (cx - 0.5) * MM, y: cy * MM, w: 0.4 * MM | 0, h: 0.4 * MM | 0, net: n1 },
+      { name: "2", x: (cx + 0.5) * MM, y: cy * MM, w: 0.4 * MM | 0, h: 0.4 * MM | 0, net: n2 }],
+  });
+  main.push(two("C1", "10uF", 10, 10, 2, 1), two("L1", "1uH", 12, 4, 2, 4), two("J1", null, 26, 12, 4, 1), two("R2", "10K", 26, 5, 3, 5));
+}
 const mainBuf = Buffer.concat(main);
 
 const netEntries = Object.entries(NETS).map(([i, n]) => {
@@ -124,7 +165,7 @@ const netBlock = new W().u32(netBody.length).bytes(netBody).buf;
 const header = Buffer.alloc(0x44);
 header.write("XZZPCB V1.0", 0, "ascii");
 const netAbs = 0x44 + mainBuf.length;
-header.writeUInt32LE(0, 0x20);
+header.writeUInt32LE(DOCUMENTED ? 0x20 : 0, 0x20);
 header.writeUInt32LE(0, 0x24);
 header.writeUInt32LE(netAbs - 0x20, 0x28);
 header.writeUInt32LE(mainBuf.length, 0x40);
@@ -138,6 +179,10 @@ if (xi >= 0) {
   const key = Number(args[xi + 1]) & 0xff;
   if (!key) throw new Error("XOR key must be non-zero");
   file = Buffer.from(file.map((b) => b ^ key));
+}
+if (DOCUMENTED) {
+  // Text sections after the marker are never XORed.
+  file = Buffer.concat([file, Buffer.from("v6v6555v6v6\n===阻值\nPP_VDD_MAIN=0.412\n===电压\nPP_VDD_MAIN=3.8\n===信号\nPP_VDD_MAIN=main supply\n", "utf8")]);
 }
 fs.writeFileSync(out, file);
 console.log(`wrote ${out} (${file.length} bytes${xi >= 0 ? ", XOR" : ""})`);
