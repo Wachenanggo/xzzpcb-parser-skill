@@ -72,12 +72,11 @@ GitHub Actions `Tests` passed on `3bf4159`. The app job uses `ubuntu-24.04` beca
 
 - A real XZZ board. All XZZ tests use synthetic files.
 - A real iPad. Tests used Chromium at iPad sizes with touch, which is not Safari.
-- The deployed site with this change.
 
 ## Next actions
 
-1. Owner: approve the merge into `irepairlab-bv`.
-2. After the deploy: open the live site on the iPad, load a real XZZ board, and go through the six tabs.
+1. Done 2026-12-24: `411c33d` is live. The version before it was `e26c811`.
+2. Open the live site on the iPad, load a real XZZ board, and go through the six tabs.
 3. The Service Desk that answers these endpoints is in the private repository
    `irepairlab-service-desk`. Its browser test opened this app from a ticket, saved a reading twice, and found one
    reading on the ticket (synthetic board, local servers).

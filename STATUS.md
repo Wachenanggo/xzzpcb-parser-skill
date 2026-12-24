@@ -1,6 +1,6 @@
 # iRepairLab BV — Status
 
-Last updated: 2026-12-23 · Branch: `irepairlab-bv` · History: `git log`
+Last updated: 2026-12-24 · Branch: `irepairlab-bv` · History: `git log`
 
 ## Working and verified
 
@@ -10,13 +10,13 @@ Last updated: 2026-12-23 · Branch: `irepairlab-bv` · History: `git log`
 | Legacy viewer renders XZZ (plain + XOR, DES parts) | `python3 tests/browser_render_test.py` → 6/6 pass (2 synthetic fixtures × desktop, iPad landscape, iPad mini portrait, headless Chrome). Failed 6/6 before the blank-canvas fix. |
 | Main app (BoardRipper engine) builds | `npm ci && npm run build:lite` in `boardripper/src/frontend` |
 | App needs only `boardripper/src/frontend` | Built successfully with no other upstream folder present |
-| Diagnose tab (branch only) | Unit, parity and browser tests, GitHub Actions passed on `3bf4159`: `INTEGRATION_HANDOFF.md` |
-| Link from a Service Desk ticket and back (branch only) | Service Desk browser test with this app's build and a synthetic board |
+| Diagnose tab | Unit, parity and browser tests, GitHub Actions passed on `3bf4159`: `INTEGRATION_HANDOFF.md` |
+| Link from a Service Desk ticket and back | Service Desk browser test with this app's build and a synthetic board |
 | Pages deploy | Workflow runs succeed (app at `/`, legacy viewer at `/legacy/`) |
+| Live site, `411c33d` | 2026-12-24, Chromium at 1440, 1180 and 820 px: a synthetic board opened, a reading was saved to a case, no page errors. `/legacy/` answers 200 |
 
 ## Not yet verified
 
-- [ ] The Diagnose tab on the live site (on branch `claude/fervent-gates-fvgs8h`, not merged).
 - [ ] A **real** XZZ `.pcb` board in the main app and the legacy viewer (only synthetic fixtures so far; the earlier rejection was the fixture's own layout, see `BASELINE_AUDIT.md`).
 - [ ] iPad Safari on the deployed site.
 - [ ] Large-board performance.
