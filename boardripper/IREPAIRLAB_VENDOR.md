@@ -127,6 +127,12 @@ Reason: Circuit Sequencer's diagnostic rules on the open board. See `INTEGRATION
 - `src/index.css`: `dx-*` styles. `src/i18n/locales/*`: the tab name.
 - `playwright.lite.config.ts`: runs the new spec; `PW_CHROMIUM` can name an installed browser.
 
+## Service Desk link, second step (2026-12-24)
+
+- `src/sequencer/desk.ts` (new), `ticket-link.ts`, `case-store.ts`: the ticket link can name a part or net, which is selected once the board is open; readings and bench notes of the ticket join the case. Reason: the technician typed them twice. Desk readings are never sent back.
+- `src/panels/DiagnosePanel.tsx`, `diagnose/CasesTab.tsx`, `diagnose/AssistTab.tsx`: show the above; "Add to the case" for the suggested next test, marked as a hypothesis.
+- `tests/diagnose-panel.spec.ts`, `src/sequencer/sequencer.test.ts`: tests for it.
+
 ## Removed from upstream (2026-12-13)
 
 iRepairLab BV only ships the browser ("lite") build, which is built from `src/frontend`

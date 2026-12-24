@@ -127,6 +127,7 @@ test.describe('ticket link', () => {
   let desk: Server, url = '';
   const seen: { method: string; path: string; auth: string; body: string }[] = [];
   let expired = false;
+  let extra: object = {};
   test.beforeAll(async () => {
     desk = createServer((req, res) => {
       let body = '';
@@ -137,7 +138,7 @@ test.describe('ticket link', () => {
         seen.push({ method: req.method!, path: req.url!, auth: req.headers.authorization ?? '', body });
         if (expired) { res.writeHead(401, h).end('{}'); return; }
         res.writeHead(200, h).end(JSON.stringify(req.method === 'GET'
-          ? { ticket: { number: 'IRL-2026-0001', status: 'DIAGNOSING' }, device: { family: 'laptop', model: 'Test 14', board_number: 'TB-1', board_revision: 'A' }, symptom: 'No power', technician: 'Tech A' }
+          ? { ticket: { number: 'IRL-2026-0001', status: 'DIAGNOSING' }, device: { family: 'laptop', model: 'Test 14', board_number: 'TB-1', board_revision: 'A' }, symptom: 'No power', technician: 'Tech A', ...extra }
           : { saved_at: '2026-12-23T00:00:00Z', measurements: JSON.parse(body).case.measurements.length }));
       });
     });
@@ -145,7 +146,7 @@ test.describe('ticket link', () => {
     url = `http://127.0.0.1:${(desk.address() as AddressInfo).port}`;
   });
   test.afterAll(() => { desk.close(); });
-  test.beforeEach(() => { seen.length = 0; expired = false; });
+  test.beforeEach(() => { seen.length = 0; expired = false; extra = {}; });
   const grant = 'g'.repeat(43);
 
   test('asks first, then reads the ticket and saves the case without the board file', async ({ page }) => {
@@ -170,6 +171,33 @@ test.describe('ticket link', () => {
     expired = true;
     await id(page, 'dx-sync').click();
     await expect(id(page, 'dx-case')).toContainText('expired');
+  });
+  test('shows the part from the ticket and uses the readings of the desk without sending them back', async ({ page }) => {
+    extra = { bench: { power: 'Dead, 0 A', seen: 'No light' }, readings: [{ id: 7, kind: 'resistance', point: 'C1.1', net: 'PP_VDD_MAIN', component: 'C1', reading: '0.4', unit: 'Ω', reference: '', reference_source: '', power_state: 'isolated_unpowered', instrument: 'C09', classification: '', phase: 'diagnosis', note: '', actor: 'Tech A', at: '2026-12-24T00:00:00.000Z' }] };
+    await open(page, `./?ticket=IRL-2026-0001&part=c1&net=PP_VDD_MAIN#desk=${encodeURIComponent(url)}&grant=${grant}`);
+    expect(page.url()).not.toMatch(/ticket|part=|net=/);
+    await expect(id(page, 'dx-target')).toContainText('Showing C1');
+    await id(page, 'dx-desk-confirm').getByRole('button', { name: 'This is our Service Desk' }).click();
+    await expect(id(page, 'dx-bench')).toContainText('Dead, 0 A');
+    await tab(page, 'inspect');
+    await expect(id(page, 'dx-component')).toContainText('10uF');
+    await tab(page, 'measure');
+    await pick(page, 'PP_VDD_MAIN');
+    await expect(id(page, 'dx-readings')).toContainText('400 mΩ');
+    await tab(page, 'assist');
+    await id(page, 'dx-note-test').click();
+    await expect(id(page, 'dx-note-test')).toBeDisabled();
+    await tab(page, 'cases');
+    await id(page, 'dx-sync').click();
+    await expect(id(page, 'dx-case')).toContainText('Saved to IRL-2026-0001 (0 readings)');
+    const sent = JSON.parse(seen.find(s => s.method === 'PUT')!.body).case;
+    expect(sent.measurements).toEqual([]);
+    expect(sent.claims[0]).toMatchObject({ evidence_class: 'HYPOTHESIS' });
+    expect(sent.claims[0].statement).toMatch(/^Next test: /);
+  });
+  test('says so when the part of the ticket is not on the board', async ({ page }) => {
+    await open(page, './?ticket=IRL-2026-0001&part=U9999');
+    await expect(id(page, 'dx-target')).toContainText('U9999 is not on this board');
   });
   test('sends nothing when the desk is refused', async ({ page }) => {
     await open(page, `./?ticket=IRL-2026-0001#desk=${encodeURIComponent(url)}&grant=${grant}`);

@@ -6,17 +6,23 @@
  * bar at once, and lives in sessionStorage only. The first time a desk address
  * is seen the technician has to accept it, because the case is sent there.
  */
+import type { Bench, DeskReading } from './desk';
+
 const SESSION_KEY = 'irepairlab-ticket-link';
 const TRUSTED_KEY = 'irepairlab-trusted-desks';
 export const TICKET_RE = /^[A-Z]{2,6}-\d{4}-\d{1,7}$/;
 
-export interface TicketLink { ticket: string; desk: string | null; grant: string | null }
+/** `part` and `net` name what the desk wants shown once the board is open. */
+export interface TicketLink { ticket: string; desk: string | null; grant: string | null; part?: string; net?: string }
 
 export interface TicketContext {
   ticket: { number: string; status: string };
   device: { family: string; model: string | null; board_number: string | null; board_revision: string | null };
   symptom: string;
   technician: string | null;
+  /** Newer desks also send what is known at the bench. */
+  bench?: Bench;
+  readings?: DeskReading[];
 }
 
 /** https only, bare origin; http is allowed for localhost while testing. */
@@ -31,12 +37,14 @@ export function deskOrigin(raw: string | null): string | null {
 }
 
 export function parseTicketLink(search: string, hash: string): TicketLink | null {
-  const ticket = new URLSearchParams(search).get('ticket')?.trim().toUpperCase() ?? '';
+  const q = new URLSearchParams(search);
+  const ticket = q.get('ticket')?.trim().toUpperCase() ?? '';
   if (!TICKET_RE.test(ticket)) return null;
   const f = new URLSearchParams(hash.replace(/^#/, ''));
   const desk = deskOrigin(f.get('desk'));
   const grant = f.get('grant');
-  return { ticket, desk: desk && grant ? desk : null, grant: desk && grant && /^[\w-]{20,200}$/.test(grant) ? grant : null };
+  const part = q.get('part')?.trim().slice(0, 80), net = q.get('net')?.trim().slice(0, 80);
+  return { ticket, desk: desk && grant ? desk : null, grant: desk && grant && /^[\w-]{20,200}$/.test(grant) ? grant : null, ...(part ? { part } : {}), ...(net ? { net } : {}) };
 }
 
 /** Read the link from the address bar once, then clean the address bar. */
@@ -45,7 +53,7 @@ export function takeTicketLink(): TicketLink | null {
   if (link) {
     try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(link)); } catch { /* private mode: link lasts until reload */ }
     const q = new URLSearchParams(location.search);
-    q.delete('ticket');
+    for (const k of ['ticket', 'part', 'net']) q.delete(k);
     const rest = q.toString();
     history.replaceState(history.state, '', location.pathname + (rest ? `?${rest}` : ''));
     return link;

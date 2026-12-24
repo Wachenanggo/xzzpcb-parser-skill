@@ -7,6 +7,7 @@ import { createStoreHook } from '../hooks/createStoreHook';
 import { log } from '../store/log-store';
 import { fromImported, newCase, sameBoard, toSchemaCase, type CaseBoard, type CaseClaim, type RepairCase } from './repair-case';
 import { measurementProblems, parseReading, type Measurement, type MeasurementDraft } from './measurements';
+import { deskMeasurements, isDeskReading, mergeDesk, type Bench } from './desk';
 import { dropTicketLink, fetchContext, isTrustedDesk, sendCase, takeTicketLink, trustDesk, type TicketLink } from './ticket-link';
 
 const DB = 'irepairlab-cases';
@@ -65,6 +66,10 @@ class CaseStore extends Emitter {
   deskToConfirm: string | null = null;
   syncState: 'idle' | 'busy' | 'saved' | 'error' = 'idle';
   syncMessage = '';
+  /** Behavior recorded at the desk. Shown only; it is the desk's record, not this case's. */
+  bench: Bench = {};
+  /** What became of the part or net the ticket asked to see. */
+  targetNote = '';
   error = '';
   private loading: Promise<void> | null = null;
   /** Writes run one after another, so a slow one cannot overwrite a newer. */
@@ -91,6 +96,22 @@ class CaseStore extends Emitter {
         if (isTrustedDesk(this.link.desk)) void this.pullContext(); else this.deskToConfirm = this.link.desk;
       }
     }
+    if (this.link?.part || this.link?.net) { boardStore.subscribe(() => this.showTarget()); this.showTarget(); }
+    this.notify();
+  }
+
+  private shownOn = '';
+  /** Select what the ticket asked for, once for each board file. */
+  private showTarget(): void {
+    const board = boardStore.board, link = this.link;
+    if (!board || !link || this.shownOn === boardStore.fileName) return;
+    this.shownOn = boardStore.fileName;
+    const same = (a: string, b?: string) => !!b && a.toUpperCase() === b.toUpperCase();
+    const part = board.parts.find(p => same(p.name, link.part))?.name, net = [...board.nets.keys()].find(n => same(n, link.net));
+    const want = [link.part, link.net].filter(Boolean).join(' or ');
+    this.targetNote = part || net ? `Showing ${part ?? net} from the ticket.` : `${want} is not on this board. Check that this is the right board file.`;
+    // Not inside the store's own notification: selecting notifies again.
+    if (part || net) queueMicrotask(() => { if (part) boardStore.focusPart(part); else boardStore.focusNet(net!); });
     this.notify();
   }
 
@@ -117,12 +138,15 @@ class CaseStore extends Emitter {
     try {
       const x = await fetchContext(link);
       if (x.ticket.number !== link.ticket) throw new Error('The Service Desk answered for a different ticket.');
+      const desk = deskMeasurements(x.readings ?? []);
+      this.bench = x.bench ?? {};
       this.patch(c.id, {
+        measurements: x.readings ? mergeDesk(this.current?.measurements ?? c.measurements, desk.readings) : c.measurements,
         family: c.family === 'unknown' ? x.device.family : c.family,
         model: c.model ?? x.device.model, boardId: c.boardId ?? x.device.board_number, revision: c.revision ?? x.device.board_revision,
         symptom: c.symptom || x.symptom, technician: c.technician ?? x.technician,
       });
-      this.setSync('idle', `Linked to ${link.ticket}`);
+      this.setSync('idle', `Linked to ${link.ticket}${desk.readings.length ? `, ${desk.readings.length} readings from the desk` : ''}${desk.skipped ? ` (${desk.skipped} not usable here)` : ''}`);
     } catch (e) { this.setSync('error', e instanceof Error ? e.message : String(e)); }
   }
 
@@ -131,7 +155,7 @@ class CaseStore extends Emitter {
     if (!c || !link || link.ticket !== c.ticket || this.deskToConfirm) return;
     this.setSync('busy', 'Saving to the ticket');
     try {
-      const r = await sendCase(link, { case: toSchemaCase(c) });
+      const r = await sendCase(link, { case: toSchemaCase({ ...c, measurements: c.measurements.filter(m => !isDeskReading(m)) }) });
       this.setSync('saved', `Saved to ${link.ticket} (${r.measurements} readings)`);
     } catch (e) { this.setSync('error', e instanceof Error ? e.message : String(e)); }
   }
@@ -213,5 +237,6 @@ export const caseStore = new CaseStore();
 
 export const useCaseStore = createStoreHook(caseStore, () => ({
   cases: caseStore.cases, current: caseStore.current, link: caseStore.link, deskToConfirm: caseStore.deskToConfirm,
+  bench: caseStore.bench, targetNote: caseStore.targetNote,
   syncState: caseStore.syncState, syncMessage: caseStore.syncMessage, error: caseStore.error,
 }));

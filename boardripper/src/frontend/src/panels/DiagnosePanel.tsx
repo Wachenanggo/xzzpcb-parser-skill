@@ -22,7 +22,7 @@ type TabId = typeof TABS[number][0];
 
 export function DiagnosePanel() {
   const { board, fileName, selection } = useBoardStore();
-  const { link, deskToConfirm, error } = useCaseStore();
+  const { link, deskToConfirm, error, targetNote } = useCaseStore();
   const [tab, setTab] = useState<TabId>(link ? 'cases' : 'inspect');
   const [form, setForm] = useState(EMPTY_FORM);
   const pin = board && selection.partIndex != null && selection.pinIndex != null ? board.parts[selection.partIndex]?.pins[selection.pinIndex] : null;
@@ -42,6 +42,7 @@ export function DiagnosePanel() {
           <button type="button" className="dx-btn" onClick={() => caseStore.rejectDesk()}>Do not connect</button>
         </div>
       )}
+      {targetNote && <p className="dx-notes" role="status" data-testid="dx-target">{targetNote}</p>}
       {error && <p className="dx-problems" role="alert">{error}</p>}
       <div className="dx-body" role="tabpanel">
         {board && tab !== 'cases' && tab !== 'charging' && <FindBox board={board} />}

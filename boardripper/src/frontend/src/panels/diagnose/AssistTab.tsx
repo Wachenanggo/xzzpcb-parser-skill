@@ -1,7 +1,7 @@
 /* eslint-disable i18n/no-literal-text -- English only for now, see shared.tsx */
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { BoardData } from '../../parsers/types';
-import { useCaseStore } from '../../sequencer/case-store';
+import { caseStore, useCaseStore } from '../../sequencer/case-store';
 import { sameBoard } from '../../sequencer/repair-case';
 import { investigate, type NextTest } from '../../sequencer/diagnose';
 import { KIND_LABEL, POWER_LABEL } from '../../sequencer/measurements';
@@ -12,6 +12,7 @@ export function AssistTab({ board, fileName, net, onMeasure }: { board: BoardDat
   // Readings taken on another board never feed this one.
   const other = !!current?.board && !sameBoard(current.board, { fileName, format: board.format, sha256: null });
   const inv = useMemo(() => net ? investigate(board, net, other ? [] : current?.measurements ?? []) : null, [board, net, current, other]);
+  const [noted, setNoted] = useState('');
   if (!inv) return <Empty>Select the rail or signal you are chasing.</Empty>;
   const n = inv.next;
   return (
@@ -32,6 +33,13 @@ export function AssistTab({ board, fileName, net, onMeasure }: { board: BoardDat
           <ul className="dx-notes">{n.interpretation.map(x => <li key={x}>{x}</li>)}</ul>
           <ul className="dx-safety">{n.safety.map(x => <li key={x}>{x}</li>)}</ul>
           <button type="button" className="dx-btn dx-btn-main" data-testid="dx-take" onClick={() => onMeasure(n)}>Go to the point and record</button>
+          <button type="button" className="dx-btn" data-testid="dx-note-test" disabled={noted === n.purpose} onClick={() => {
+            caseStore.addClaim({
+              statement: `Next test: ${n.purpose} Probe ${n.probe.refdes}.${n.probe.pin} (${n.probe.net}), ${KIND_LABEL[n.kind].toLowerCase()}, ${POWER_LABEL[n.powerState].toLowerCase()}. Expected: ${n.reference ? `${n.reference.raw} (${n.reference.source})` : 'no reference in this file'}.`,
+              evidence: 'HYPOTHESIS', basis: n.basis, author: 'app',
+            });
+            setNoted(n.purpose);
+          }}>{noted === n.purpose ? 'Added to the case' : 'Add to the case'}</button>
         </section>
       )}
       <ClaimList title="Hypotheses, not verdicts" claims={inv.hypotheses} />

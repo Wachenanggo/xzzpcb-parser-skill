@@ -12,6 +12,7 @@ import { measurementProblems, parseReading, type Measurement, type MeasurementDr
 import { conflicts, investigate } from './diagnose';
 import { fromImported, newCase, sameBoard, toSchemaCase, validateSchemaCase } from './repair-case';
 import { buildReport } from './report';
+import { deskMeasurements, mergeDesk, type DeskReading } from './desk';
 import { deskOrigin, parseTicketLink } from './ticket-link';
 import { chargingSequence, findCharger } from './charging';
 
@@ -229,6 +230,26 @@ describe('ticket link', () => {
     expect(deskOrigin('javascript:alert(1)')).toBeNull();
     expect(deskOrigin('https://a:b@desk.example')).toBeNull();
     expect(deskOrigin('http://localhost:8787')).toBe('http://localhost:8787');
+  });
+});
+
+describe('what the desk sends', () => {
+  const r = (x: Partial<DeskReading>): DeskReading => ({ id: 1, kind: 'resistance', point: 'C1.1', net: 'PP1', component: '', reading: '0.4', unit: 'Ω', reference: '', reference_source: '', power_state: 'isolated_unpowered', instrument: 'C09', classification: '', phase: 'diagnosis', note: '', actor: 'Tech A', at: '2026-12-24T00:00:00.000Z', ...x });
+  it('turns typed readings into case readings and keeps the desk unit', () => {
+    const { readings, skipped } = deskMeasurements([r({}), r({ id: 2, kind: 'diode_mode', reading: '12', unit: 'V' }), r({ id: 3, kind: 'voltage', power_state: 'running', reading: '3290 mV', point: 'TP near coil', component: 'l7' }), r({ id: 4, reading: 'OL' })]);
+    expect(skipped).toBe(0);
+    expect(readings.map(m => [m.id, m.refdes, m.pin, m.reading.value, m.reading.open])).toEqual([['desk-1', 'C1', '1', 0.4, false], ['desk-2', 'C1', '1', 12, false], ['desk-3', 'L7', null, 3.29, false], ['desk-4', 'C1', '1', null, true]]);
+  });
+  it('leaves out what it has no rule for, and readings after a repair', () => {
+    expect(deskMeasurements([r({ kind: 'thermal', reading: '60', unit: '°C' }), r({ phase: 'after' }), r({ power_state: 'running' }), r({ point: 'somewhere', net: '' }), r({ reading: 'about 1' })])).toEqual({ readings: [], skipped: 5 });
+  });
+  it('replaces desk readings on the next look, never the ones taken here', () => {
+    const a = deskMeasurements([r({ reading: '4' })]).readings, b = deskMeasurements([r({ id: 9, reading: '0.4' })]).readings;
+    const own = { ...a[0], id: 'mabc' };
+    expect(mergeDesk([...a, own], b).map(m => m.id)).toEqual(['desk-9', 'mabc']);
+  });
+  it('reads the part and net to show', () => {
+    expect(parseTicketLink('?ticket=IRL-2026-0001&part=C1&net=PP1', '')).toMatchObject({ part: 'C1', net: 'PP1' });
   });
 });
 

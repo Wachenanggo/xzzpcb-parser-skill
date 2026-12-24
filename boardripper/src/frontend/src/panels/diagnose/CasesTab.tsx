@@ -1,10 +1,11 @@
 /* eslint-disable i18n/no-literal-text -- English only for now, see shared.tsx */
-import { useRef, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import type { BoardData } from '../../parsers/types';
 import { boardLimits, buildLedger } from '../../sequencer/board-model';
 import { activeBoardIdentity, caseStore, useCaseStore } from '../../sequencer/case-store';
 import { investigate } from '../../sequencer/diagnose';
 import { EVIDENCE_LABEL, type EvidenceClass } from '../../sequencer/evidence';
+import { BENCH_LABEL } from '../../sequencer/desk';
 import { buildReport } from '../../sequencer/report';
 import { sameBoard, toSchemaCase, type RepairCase } from '../../sequencer/repair-case';
 import { Empty, EvidenceTag } from './shared';
@@ -25,7 +26,8 @@ function Field({ label, value, onSave, area }: { label: string; value: string; o
 }
 
 function CaseDetail({ c, board, fileName }: { c: RepairCase; board: BoardData | null; fileName: string }) {
-  const { link, syncState, syncMessage, deskToConfirm } = useCaseStore();
+  const { link, syncState, syncMessage, deskToConfirm, bench } = useCaseStore();
+  const known = link?.ticket === c.ticket ? (Object.keys(BENCH_LABEL) as (keyof typeof BENCH_LABEL)[]).filter(k => bench[k]) : [];
   const [note, setNote] = useState('');
   const [cls, setCls] = useState<EvidenceClass>('HYPOTHESIS');
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -50,6 +52,7 @@ function CaseDetail({ c, board, fileName }: { c: RepairCase; board: BoardData | 
         <Field label="Board revision" value={c.revision ?? ''} onSave={v => patch({ revision: v || null })} />
         <Field label="Technician" value={c.technician ?? ''} onSave={v => patch({ technician: v || null })} />
       </div>
+      {known.length > 0 && <><h4 className="dx-h">From the ticket</h4><dl className="dx-dl" data-testid="dx-bench">{known.map(k => <Fragment key={k}><dt>{BENCH_LABEL[k]}</dt><dd>{bench[k]}</dd></Fragment>)}</dl></>}
       <p className="dx-notes">{c.board ? <>Board file: <span translate="no">{c.board.fileName}</span></> : 'No board file yet. The first reading sets it.'} · {c.measurements.length} readings</p>
       <h4 className="dx-h">Notes</h4>
       {c.claims.length > 0 && <ul className="dx-claims">{c.claims.map(k => <li key={k.id}><EvidenceTag evidence={k.evidence} /><span className="dx-claim-text">{k.statement}</span></li>)}</ul>}

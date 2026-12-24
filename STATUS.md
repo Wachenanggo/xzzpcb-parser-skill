@@ -12,6 +12,7 @@ Last updated: 2026-12-24 · Branch: `irepairlab-bv` · History: `git log`
 | App needs only `boardripper/src/frontend` | Built successfully with no other upstream folder present |
 | Diagnose tab | Unit, parity and browser tests, GitHub Actions passed on `3bf4159`: `INTEGRATION_HANDOFF.md` |
 | Link from a Service Desk ticket and back | Service Desk browser test with this app's build and a synthetic board |
+| Ticket link, second step (branch `claude/fervent-gates-fvgs8h`, **not live**) | 2026-12-24: 844 unit tests and 18 Diagnose browser tests pass; run once by script with the real Service Desk 0.3.0 server and a synthetic board, both directions |
 | Pages deploy | Workflow runs succeed (app at `/`, legacy viewer at `/legacy/`) |
 | Live site, `411c33d` | 2026-12-24, Chromium at 1440, 1180 and 820 px: a synthetic board opened, a reading was saved to a case, no page errors. `/legacy/` answers 200 |
 
