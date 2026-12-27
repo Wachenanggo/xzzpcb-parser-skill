@@ -5,7 +5,7 @@
  * fields under `irepairlab`.
  */
 import { toSchemaEvidence, type EvidenceClass } from './evidence';
-import { formatValue, KIND_LABEL, pointLabel, POWER_LABEL, type Measurement } from './measurements';
+import { formatValue, JUDGEMENT_LABEL, KIND_LABEL, pointLabel, POWER_LABEL, type Measurement } from './measurements';
 
 export interface CaseBoard { fileName: string; sha256: string | null; format: string }
 
@@ -29,6 +29,8 @@ export interface RepairCase {
   measurements: Measurement[];
   claims: CaseClaim[];
   conclusion: string | null;
+  /** Recorded here and not yet on the ticket. Missing in cases from before automatic saving. */
+  unsent?: boolean;
 }
 
 export function newCase(init: Partial<RepairCase> = {}): RepairCase {
@@ -116,7 +118,7 @@ export function fromImported(data: unknown): RepairCase {
   const d = data as { case_id: string; device: { family: string; model?: string | null; board_id?: string | null; revision?: string | null }; symptom: { description: string }; knowledge_note?: string | null; irepairlab?: Partial<RepairCase> };
   const own = d.irepairlab;
   const readable = own && Array.isArray(own.measurements) && Array.isArray(own.claims)
-    && own.measurements.every(m => obj(m) && filled(m.id) && filled(m.at) && m.kind in KIND_LABEL && m.powerState in POWER_LABEL && obj(m.reading) && typeof m.reading.raw === 'string');
+    && own.measurements.every(m => obj(m) && filled(m.id) && filled(m.at) && m.kind in KIND_LABEL && m.powerState in POWER_LABEL && obj(m.reading) && typeof m.reading.raw === 'string' && (m.judgement == null || m.judgement in JUDGEMENT_LABEL));
   return newCase({
     ...(readable ? own : {}),
     id: d.case_id, family: d.device.family, model: d.device.model ?? null, boardId: d.device.board_id ?? null,

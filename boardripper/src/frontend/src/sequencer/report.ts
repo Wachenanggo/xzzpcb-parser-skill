@@ -1,6 +1,6 @@
 /** Printable diagnostic report (HTML). Print → Save as PDF works on iPad. */
 import { EVIDENCE_LABEL, type Claim } from './evidence';
-import { formatValue, KIND_LABEL, pointLabel, POWER_LABEL } from './measurements';
+import { formatValue, JUDGEMENT_LABEL, KIND_LABEL, pointLabel, POWER_LABEL } from './measurements';
 import type { Investigation } from './diagnose';
 import type { RepairCase } from './repair-case';
 
@@ -22,7 +22,7 @@ export function buildReport(c: RepairCase, invs: Investigation[], limits: string
 <table>${rows.filter(r => r[1]).map(([k, v]) => `<tr><th>${k}</th><td>${esc(v)}</td></tr>`).join('')}</table>
 <h2>1. Reported fault</h2><p>${esc(c.symptom || 'Not recorded.')}</p>
 <h2>2. Sources</h2><p>${c.board ? `${esc(c.board.fileName)} (${esc(c.board.format)})${c.board.sha256 ? `<br>SHA-256 ${esc(c.board.sha256)}` : ''}` : 'No board file used.'}</p>${limits.length ? `<ul>${limits.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}
-<h2>3. Readings taken</h2>${c.measurements.length ? `<table><tr><th>Time (UTC)</th><th>Point</th><th>Mode</th><th>Reading</th><th>Power state</th><th>Ground / setup</th><th>Reference</th></tr>${c.measurements.map(m => `<tr><td>${esc(m.at.slice(0, 16).replace('T', ' '))}</td><td>${esc(pointLabel(m))}</td><td>${KIND_LABEL[m.kind]}</td><td>${esc(m.kind === 'waveform' || m.kind === 'visual' ? m.reading.raw : formatValue(m.reading.value, m.reading.open, m.kind))}${m.note ? `<br>${esc(m.note)}` : ''}</td><td>${POWER_LABEL[m.powerState]}</td><td>${esc([m.groundReference, m.setup].filter(Boolean).join('; ') || '—')}</td><td>${m.reference ? `${esc(m.reference.raw)}<br>${esc(m.reference.source)}` : 'None given'}</td></tr>`).join('')}</table>` : '<p>No readings recorded.</p>'}
+<h2>3. Readings taken</h2>${c.measurements.length ? `<table><tr><th>Time (UTC)</th><th>Point</th><th>Mode</th><th>Reading</th><th>Power state</th><th>Ground / setup</th><th>Reference</th></tr>${c.measurements.map(m => `<tr><td>${esc(m.at.slice(0, 16).replace('T', ' '))}</td><td>${esc(pointLabel(m))}</td><td>${KIND_LABEL[m.kind]}</td><td>${esc(m.kind === 'waveform' || m.kind === 'visual' ? m.reading.raw : formatValue(m.reading.value, m.reading.open, m.kind))}${m.judgement ? `<br>Judged: ${JUDGEMENT_LABEL[m.judgement]}` : ''}${m.note ? `<br>${esc(m.note)}` : ''}</td><td>${POWER_LABEL[m.powerState]}</td><td>${esc([m.groundReference, m.setup].filter(Boolean).join('; ') || '—')}</td><td>${m.reference ? `${esc(m.reference.raw)}<br>${esc(m.reference.source)}` : 'None given'}</td></tr>`).join('')}</table>` : '<p>No readings recorded.</p>'}
 <h2>4. Circuit facts</h2>${claims(invs.flatMap(i => i.facts.filter(f => !f.id.startsWith('m:'))))}
 <h2>5. Findings</h2>${claims(invs.flatMap(i => i.findings))}
 <h2>6. Hypotheses, not verdicts</h2>${claims(invs.flatMap(i => i.hypotheses))}

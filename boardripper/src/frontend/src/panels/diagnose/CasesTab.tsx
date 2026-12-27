@@ -26,7 +26,7 @@ function Field({ label, value, onSave, area }: { label: string; value: string; o
 }
 
 function CaseDetail({ c, board, fileName }: { c: RepairCase; board: BoardData | null; fileName: string }) {
-  const { link, syncState, syncMessage, deskToConfirm, bench } = useCaseStore();
+  const { link, linked, bench } = useCaseStore();
   const known = link?.ticket === c.ticket ? (Object.keys(BENCH_LABEL) as (keyof typeof BENCH_LABEL)[]).filter(k => bench[k]) : [];
   const [note, setNote] = useState('');
   const [cls, setCls] = useState<EvidenceClass>('HYPOTHESIS');
@@ -38,12 +38,9 @@ function CaseDetail({ c, board, fileName }: { c: RepairCase; board: BoardData | 
     const invs = here ? nets.flatMap(n => investigate(board!, n, c.measurements) ?? []) : [];
     download(`${c.ticket ?? c.id}-report.html`, buildReport(c, invs, here ? boardLimits(board!) : ['The board file was not open, so circuit facts are left out.']), 'text/html');
   };
-  const linked = link?.ticket === c.ticket && !!link?.grant && !deskToConfirm;
   return (
     <section data-testid="dx-case">
-      {c.ticket && <p className="dx-ticket"><b translate="no">{c.ticket}</b> <span>{syncMessage || (linked ? 'Linked to the Service Desk' : 'Open the board from the ticket to send this case')}</span>
-        {linked && <button type="button" className="dx-btn dx-btn-main" disabled={syncState === 'busy'} data-testid="dx-sync" onClick={() => void caseStore.sync()}>Save to ticket</button>}
-        {linked && <a className="dx-btn" data-testid="dx-back" href={`${link!.desk}/#/t/${encodeURIComponent(c.ticket!)}/board`}>Back to ticket</a>}</p>}
+      {c.ticket && !linked && <p className="dx-ticket"><b translate="no">{c.ticket}</b> <span>Open the board from the ticket to send this case</span></p>}
       <div className="dx-form">
         <Field label="Reported fault" value={c.symptom} onSave={v => patch({ symptom: v })} area />
         <Field label="Device type" value={c.family === 'unknown' ? '' : c.family} onSave={v => patch({ family: v || 'unknown' })} />

@@ -1,6 +1,6 @@
 # iRepairLab BV — Status
 
-Last updated: 2026-12-24 · Branch: `irepairlab-bv` · History: `git log`
+Last updated: 2026-12-27 · Branch: `irepairlab-bv` · History: `git log`
 
 ## Working and verified
 
@@ -13,6 +13,7 @@ Last updated: 2026-12-24 · Branch: `irepairlab-bv` · History: `git log`
 | Diagnose tab | Unit, parity and browser tests, GitHub Actions passed on `3bf4159`: `INTEGRATION_HANDOFF.md` |
 | Link from a Service Desk ticket and back | Service Desk browser test with this app's build and a synthetic board |
 | Ticket link, second step (branch `claude/fervent-gates-fvgs8h`, **not live**) | 2026-12-24: 844 unit tests and 18 Diagnose browser tests pass; run once by script with the real Service Desk 0.3.0 server and a synthetic board, both directions |
+| Judgement and automatic saving (branch `claude/fervent-gates-fvgs8h`, **not live**) | 2026-12-27: 847 unit tests and 11 Diagnose browser tests on the built app pass; opened from the real Service Desk (branch `feature/0.5.0`) with a synthetic board, the reading and its judgement appear on the ticket without a save button |
 | Pages deploy | Workflow runs succeed (app at `/`, legacy viewer at `/legacy/`) |
 | Live site, `411c33d` | 2026-12-24, Chromium at 1440, 1180 and 820 px: a synthetic board opened, a reading was saved to a case, no page errors. `/legacy/` answers 200 |
 

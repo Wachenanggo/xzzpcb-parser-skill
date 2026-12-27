@@ -10800,7 +10800,7 @@ html[lang^="zh"] body { font-family: "PingFang SC", "Microsoft YaHei", "Noto San
 
 /* --- Diagnostic workspace (panels/DiagnosePanel.tsx) --- */
 .dx-panel { display: flex; flex-direction: column; flex: 1; min-height: 0; font-size: 12.5px; }
-.dx-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 6px; border-bottom: 1px solid var(--border); }
+.dx-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); gap: 2px; padding: 6px; border-bottom: 1px solid var(--border); }
 .dx-tabs button { min-height: 32px; border: none; border-radius: 5px; background: none; color: var(--text-secondary); font: inherit; cursor: pointer; }
 .dx-tabs button:hover { background: var(--surface-hover); }
 .dx-tabs button[aria-selected="true"] { background: var(--surface-active); color: var(--text-primary); }
@@ -10878,3 +10878,18 @@ p.dx-problems { padding-left: 10px; }
   .dx-link { padding: 8px 0; }
 }
 .dx-find { margin-bottom: 10px; }
+.dx-bar { margin: 8px 8px 0; font-size: 12px; }
+.dx-bar span { flex: 1; min-width: 120px; }
+.dx-bar-saved { background: color-mix(in srgb, var(--success) 18%, var(--bg-tertiary)); }
+.dx-bar-error { background: color-mix(in srgb, var(--danger) 18%, var(--bg-tertiary)); }
+/* The technician's judgement: colour and words, never colour alone. */
+.dx-judge { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.dx-judge button { min-height: 44px; border: 1px solid var(--border); border-radius: 5px; background: var(--bg-tertiary); color: var(--text-primary); font: inherit; cursor: pointer; }
+.dx-judge button[aria-pressed="true"] { font-weight: 600; border-width: 2px; border-color: var(--j); background: color-mix(in srgb, var(--j) 25%, var(--bg-tertiary)); }
+.dx-panel { --j: var(--text-secondary); }
+.dx-j-normal { --j: var(--success); }
+.dx-j-abnormal, .dx-j-open_suspected, .dx-j-intermittent { --j: var(--warning); }
+.dx-j-short_suspected, .dx-j-short_confirmed, .dx-j-open_confirmed { --j: var(--danger); }
+.dx-read { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.dx-verdict { flex: none; max-width: 60%; padding: 3px 8px; border: 1px solid var(--j); border-radius: 5px; background: color-mix(in srgb, var(--j) 18%, var(--bg-tertiary)); color: var(--text-primary); font: inherit; font-size: 12px; }
+@media (pointer: coarse) { select.dx-verdict { min-height: 40px; font-size: 16px; } }

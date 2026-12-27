@@ -8,7 +8,7 @@ import { parseXZZ, parseXzzTailAnnotations } from '../parsers/xzz-parser';
 import { parseBoardFile } from '../parsers';
 import { boardLimits, buildLedger, componentView, copperView, isNoConnect, netView, pinView } from './board-model';
 import { findPath, seriesBridges } from './graph';
-import { measurementProblems, parseReading, type Measurement, type MeasurementDraft, type MeasurementKind, type PowerState } from './measurements';
+import { difference, measurementProblems, parseReading, type Measurement, type MeasurementDraft, type MeasurementKind, type PowerState } from './measurements';
 import { conflicts, investigate } from './diagnose';
 import { fromImported, newCase, sameBoard, toSchemaCase, validateSchemaCase } from './repair-case';
 import { buildReport } from './report';
@@ -144,6 +144,20 @@ describe('measurements', () => {
     expect(measurementProblems({ ...draft, reference: { value: 1, open: false, raw: '1', source: ' ' } })[0]).toMatch(/source/i);
     expect(measurementProblems({ ...draft, net: null, refdes: null })[0]).toMatch(/pin or a net/);
   });
+  it('states the difference with a reference and never a verdict', () => {
+    const ref = (value: number | null) => ({ value, open: value == null, raw: '', source: 'board file' });
+    const d = (text: string, value: number | null) => difference(parseReading(text, 'diode_mode')!, ref(value), 'diode_mode');
+    expect([d('0.02', 0.412), d('412', 0.412), d('0.5', 0.412), d('OL', 0.412), d('OL', null)]).toEqual([
+      '0.392 V below the reference 0.412 V', 'Same as the reference 0.412 V', '0.088 V above the reference 0.412 V', 'Different from the reference 0.412 V', 'Same as the reference OL']);
+    expect(difference(parseReading('0.02', 'diode_mode')!, null, 'diode_mode')).toBeNull();
+  });
+  it('needs something to compare with for "OK" and "Not close", not for "Looks shorted"', () => {
+    for (const judgement of ['normal', 'abnormal'] as const) {
+      expect(measurementProblems({ ...draft, judgement })[0]).toMatch(/no reference/);
+      expect(measurementProblems({ ...draft, judgement, note: 'Same as board 7' })).toEqual([]);
+    }
+    expect(measurementProblems({ ...draft, judgement: 'short_suspected' })).toEqual([]);
+  });
 });
 
 describe('investigation', () => {
@@ -201,6 +215,13 @@ describe('repair case', () => {
     expect(s.claims[0].evidence_class).toBe('UNKNOWN_CONFLICTED');
     expect(fromImported(JSON.parse(JSON.stringify(s)))).toMatchObject({ id: c.id, symptom: 'No power', measurements: [{ net: 'PP_MAIN' }] });
   });
+  it('carries the judgement of the technician, and takes no unknown one from a file', () => {
+    const j = newCase({ ...c, measurements: [{ ...c.measurements[0], judgement: 'short_suspected' }] });
+    const s = JSON.parse(JSON.stringify(toSchemaCase(j)));
+    expect(fromImported(s).measurements[0].judgement).toBe('short_suspected');
+    s.irepairlab.measurements[0].judgement = 'dead';
+    expect(fromImported(s).measurements).toEqual([]);
+  });
   it('rejects broken files', () => {
     expect(() => fromImported({})).toThrow(/Not a valid repair case/);
     expect(validateSchemaCase({ ...toSchemaCase(c), sources: [] }).length).toBe(0); // no source-backed claims
@@ -238,6 +259,7 @@ describe('what the desk sends', () => {
   it('turns typed readings into case readings and keeps the desk unit', () => {
     const { readings, skipped } = deskMeasurements([r({}), r({ id: 2, kind: 'diode_mode', reading: '12', unit: 'V' }), r({ id: 3, kind: 'voltage', power_state: 'running', reading: '3290 mV', point: 'TP near coil', component: 'l7' }), r({ id: 4, reading: 'OL' })]);
     expect(skipped).toBe(0);
+    expect(deskMeasurements([r({ classification: 'short_confirmed' }), r({ classification: 'odd' })]).readings.map(m => m.judgement)).toEqual(['short_confirmed', null]);
     expect(readings.map(m => [m.id, m.refdes, m.pin, m.reading.value, m.reading.open])).toEqual([['desk-1', 'C1', '1', 0.4, false], ['desk-2', 'C1', '1', 12, false], ['desk-3', 'L7', null, 3.29, false], ['desk-4', 'C1', '1', null, true]]);
   });
   it('leaves out what it has no rule for, and readings after a repair', () => {

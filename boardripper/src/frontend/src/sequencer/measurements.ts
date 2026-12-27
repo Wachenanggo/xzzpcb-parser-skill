@@ -66,6 +66,20 @@ export function formatValue(value: number | null, open: boolean, kind: Measureme
   return `${n(value)} ${unit}`;
 }
 
+/** The technician's own judgement of a reading. The app shows the difference and never fills this in. Same words as the Service Desk. */
+export const JUDGEMENT_LABEL = {
+  normal: 'OK', abnormal: 'Not close', short_suspected: 'Looks shorted', short_confirmed: 'Shorted, confirmed',
+  open_suspected: 'Looks open', open_confirmed: 'Open, confirmed', intermittent: 'Comes and goes', inconclusive: 'Not clear', not_tested: 'Not tested',
+} as const;
+export type Judgement = keyof typeof JUDGEMENT_LABEL;
+/** What can be tapped here. "Confirmed" needs a written proof and is recorded at the desk. */
+export const JUDGEMENTS = ['normal', 'abnormal', 'short_suspected', 'open_suspected'] as const satisfies readonly Judgement[];
+
+export function judgementProblem(judgement: Judgement | null | undefined, reference: ReferenceValue | null, note: string | null): string | null {
+  return (judgement === 'normal' || judgement === 'abnormal') && !reference && !note?.trim()
+    ? 'This reading has no reference to compare with. Add a reference, or write in the note what you compared it with.' : null;
+}
+
 export interface ReferenceValue { value: number | null; open: boolean; raw: string; source: string }
 
 export interface Measurement {
@@ -83,6 +97,8 @@ export interface Measurement {
   reference: ReferenceValue | null;
   technician: string | null;
   note: string | null;
+  /** Missing or null: not judged yet. */
+  judgement?: Judgement | null;
   boardFile: string | null;
   boardSha256: string | null;
 }
@@ -101,7 +117,19 @@ export function measurementProblems(d: MeasurementDraft): string[] {
   if (d.kind === 'voltage' && !d.groundReference?.trim()) out.push('Enter where the black probe was (ground reference).');
   if (NEEDS_SETUP.has(d.kind) && !d.setup?.trim()) out.push('Describe the instrument and probe setup.');
   if (d.reference && !d.reference.source.trim()) out.push('A reference value needs its source.');
+  const j = judgementProblem(d.judgement, d.reference, d.note);
+  if (j) out.push(j);
   return out;
+}
+
+/** The plain difference with the reference, without a verdict. Null when there is nothing to compare. */
+export function difference(reading: Reading, reference: ReferenceValue | null, kind: MeasurementKind): string | null {
+  if (!reference || !NUMERIC.has(kind)) return null;
+  const ref = `the reference ${formatValue(reference.value, reference.open, kind)}`;
+  if (reading.open || reference.open) return reading.open === reference.open ? `Same as ${ref}` : `Different from ${ref}`;
+  if (reading.value == null || reference.value == null) return null;
+  const d = Number((reading.value - reference.value).toPrecision(4));
+  return d === 0 ? `Same as ${ref}` : `${formatValue(Math.abs(d), false, kind)} ${d < 0 ? 'below' : 'above'} ${ref}`;
 }
 
 export function pointLabel(m: Pick<Measurement, 'refdes' | 'pin' | 'net'>): string {

@@ -17,13 +17,30 @@ import { ChargingTab } from './diagnose/ChargingTab';
 import { CasesTab } from './diagnose/CasesTab';
 import { Empty, FindBox } from './diagnose/shared';
 
-const TABS = [['inspect', 'Inspect'], ['trace', 'Trace'], ['measure', 'Measure'], ['assist', 'Next test'], ['charging', 'Charging'], ['cases', 'Cases']] as const;
-type TabId = typeof TABS[number][0];
+const TABS = [['measure', 'Measure'], ['inspect', 'Part info'], ['assist', 'Next test']] as const;
+const MORE = [['trace', 'Trace'], ['charging', 'Charging'], ['cases', 'Cases']] as const;
+type TabId = typeof TABS[number][0] | typeof MORE[number][0];
+
+/** Always in sight when the board was opened from a ticket: is my work on the ticket or not? */
+function TicketBar() {
+  const { link, linked, syncState, syncMessage } = useCaseStore();
+  if (!link || !linked) return null;
+  return (
+    <div className={`dx-ticket dx-bar dx-bar-${syncState}`} role="status" data-testid="dx-bar">
+      <b translate="no">{link.ticket}</b>
+      <span>{syncState === 'idle' ? syncMessage || 'Readings go to the ticket by themselves' : syncMessage}</span>
+      {syncState === 'error' && <button type="button" className="dx-btn dx-btn-main" data-testid="dx-sync" onClick={() => void caseStore.sync()}>Try again</button>}
+      <a className="dx-link" data-testid="dx-back" href={`${link.desk}/#/t/${encodeURIComponent(link.ticket)}/diagnosis`}>Back to ticket</a>
+    </div>
+  );
+}
 
 export function DiagnosePanel() {
   const { board, fileName, selection } = useBoardStore();
   const { link, deskToConfirm, error, targetNote } = useCaseStore();
-  const [tab, setTab] = useState<TabId>(link ? 'cases' : 'inspect');
+  const [tab, setTab] = useState<TabId>(link ? 'measure' : 'inspect');
+  const [open, setOpen] = useState(false);
+  const more = open || MORE.some(([id]) => id === tab);
   const [form, setForm] = useState(EMPTY_FORM);
   const pin = board && selection.partIndex != null && selection.pinIndex != null ? board.parts[selection.partIndex]?.pins[selection.pinIndex] : null;
   const raw = pin ? pin.net : selection.highlightedNet;
@@ -33,11 +50,13 @@ export function DiagnosePanel() {
   return (
     <div className="dx-panel" data-testid="diagnose-panel">
       <div className="dx-tabs" role="tablist" aria-label="Diagnostic workspace">
-        {TABS.map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} data-testid={`dx-tab-${id}`} onClick={() => setTab(id)}>{label}</button>)}
+        {[...TABS, ...(more ? MORE : [])].map(([id, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} data-testid={`dx-tab-${id}`} onClick={() => { setTab(id); setOpen(false); }}>{label}</button>)}
+        {!more && <button type="button" aria-expanded={false} data-testid="dx-more" onClick={() => setOpen(true)}>More</button>}
       </div>
+      <TicketBar />
       {deskToConfirm && (
         <div className="dx-confirm" role="alert" data-testid="dx-desk-confirm">
-          <p>This link connects ticket <b translate="no">{link?.ticket}</b> to the Service Desk at <b translate="no">{deskToConfirm}</b>. Readings and notes you save to the ticket go there. Board files do not.</p>
+          <p>This link connects ticket <b translate="no">{link?.ticket}</b> to the Service Desk at <b translate="no">{deskToConfirm}</b>. Readings and notes you record for this ticket are sent there by themselves. Board files are not.</p>
           <button type="button" className="dx-btn dx-btn-main" onClick={() => caseStore.acceptDesk()}>This is our Service Desk</button>
           <button type="button" className="dx-btn" onClick={() => caseStore.rejectDesk()}>Do not connect</button>
         </div>

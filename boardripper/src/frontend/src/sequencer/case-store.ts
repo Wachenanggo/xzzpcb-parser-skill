@@ -6,7 +6,7 @@ import { boardStore } from '../store/board-store';
 import { createStoreHook } from '../hooks/createStoreHook';
 import { log } from '../store/log-store';
 import { fromImported, newCase, sameBoard, toSchemaCase, type CaseBoard, type CaseClaim, type RepairCase } from './repair-case';
-import { measurementProblems, parseReading, type Measurement, type MeasurementDraft } from './measurements';
+import { judgementProblem, measurementProblems, parseReading, type Judgement, type Measurement, type MeasurementDraft } from './measurements';
 import { deskMeasurements, isDeskReading, mergeDesk, type Bench } from './desk';
 import { dropTicketLink, fetchContext, isTrustedDesk, sendCase, takeTicketLink, trustDesk, type TicketLink } from './ticket-link';
 
@@ -75,6 +75,8 @@ class CaseStore extends Emitter {
   /** Writes run one after another, so a slow one cannot overwrite a newer. */
   private writes: Promise<void> = Promise.resolve();
 
+  private timer: ReturnType<typeof setTimeout> | null = null;
+
   get current(): RepairCase | null { return this.cases.find(c => c.id === this.currentId) ?? null; }
 
   init(): Promise<void> {
@@ -89,6 +91,8 @@ class CaseStore extends Emitter {
     try { this.currentId = localStorage.getItem(CURRENT_KEY); } catch { /* none */ }
     if (!this.current) this.currentId = null;
     this.link = takeTicketLink();
+    // What could not be sent goes out when the internet is back.
+    window.addEventListener('online', () => this.syncSoon());
     if (this.link) {
       const known = this.cases.find(c => c.ticket === this.link!.ticket && c.status === 'open');
       if (known) this.select(known.id); else this.create({ ticket: this.link.ticket });
@@ -123,6 +127,25 @@ class CaseStore extends Emitter {
     void this.pullContext();
   }
 
+  /** This case can be sent: the ticket's own link, and a desk this device accepted. */
+  get linked(): boolean {
+    const link = this.link;
+    return !!link?.grant && !this.deskToConfirm && !!this.current && this.current.ticket === link.ticket;
+  }
+
+  private get waiting(): boolean {
+    const c = this.current;
+    // Cases from before automatic saving do not say; the desk matches repeated readings.
+    return !!c && (c.unsent ?? (c.claims.length > 0 || c.measurements.some(m => !isDeskReading(m))));
+  }
+
+  /** Send what is new to the ticket by itself, a moment after the last change. */
+  private syncSoon(): void {
+    if (!this.linked || !this.waiting) return;
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = setTimeout(() => { this.timer = null; void this.sync(); }, 600);
+  }
+
   rejectDesk(): void {
     this.deskToConfirm = null;
     this.link = this.link && { ...this.link, desk: null, grant: null };
@@ -145,18 +168,24 @@ class CaseStore extends Emitter {
         family: c.family === 'unknown' ? x.device.family : c.family,
         model: c.model ?? x.device.model, boardId: c.boardId ?? x.device.board_number, revision: c.revision ?? x.device.board_revision,
         symptom: c.symptom || x.symptom, technician: c.technician ?? x.technician,
-      });
+      }, false);
       this.setSync('idle', `Linked to ${link.ticket}${desk.readings.length ? `, ${desk.readings.length} readings from the desk` : ''}${desk.skipped ? ` (${desk.skipped} not usable here)` : ''}`);
+      this.syncSoon();
     } catch (e) { this.setSync('error', e instanceof Error ? e.message : String(e)); }
   }
 
   async sync(): Promise<void> {
     const c = this.current, link = this.link;
     if (!c || !link || link.ticket !== c.ticket || this.deskToConfirm) return;
+    // One at a time, so an older copy cannot arrive after a newer one.
+    if (this.syncState === 'busy') { this.syncSoon(); return; }
     this.setSync('busy', 'Saving to the ticket');
     try {
       const r = await sendCase(link, { case: toSchemaCase({ ...c, measurements: c.measurements.filter(m => !isDeskReading(m)) }) });
-      this.setSync('saved', `Saved to ${link.ticket} (${r.measurements} readings)`);
+      const now = this.cases.find(x => x.id === c.id);
+      if (now === c) this.patch(c.id, { unsent: false }, false); else this.syncSoon();
+      if (this.currentId !== c.id) { this.setSync('idle', ''); this.syncSoon(); return; }
+      this.setSync('saved', `Saved on the ticket (${r.measurements} ${r.measurements === 1 ? 'reading' : 'readings'})`);
     } catch (e) { this.setSync('error', e instanceof Error ? e.message : String(e)); }
   }
 
@@ -165,7 +194,7 @@ class CaseStore extends Emitter {
   select(id: string | null): void {
     this.currentId = id;
     try { if (id) localStorage.setItem(CURRENT_KEY, id); else localStorage.removeItem(CURRENT_KEY); } catch { /* not remembered */ }
-    this.syncState = 'idle'; this.syncMessage = '';
+    if (this.syncState !== 'busy') { this.syncState = 'idle'; this.syncMessage = ''; }
     this.notify();
   }
 
@@ -179,14 +208,16 @@ class CaseStore extends Emitter {
     return c;
   }
 
-  patch(id: string, change: Partial<RepairCase>): void {
+  /** own: written here, so the ticket does not have it yet. */
+  patch(id: string, change: Partial<RepairCase>, own = true): void {
     const old = this.cases.find(c => c.id === id);
     if (!old) return;
-    const c = { ...old, ...change, id, updatedAt: new Date().toISOString() };
+    const c = { ...old, ...change, ...(own ? { unsent: true } : {}), id, updatedAt: new Date().toISOString() };
     this.cases = this.cases.map(x => x.id === id ? c : x);
-    if (this.syncState === 'saved') { this.syncState = 'idle'; this.syncMessage = 'Changed since the last save to the ticket'; }
+    if (own && this.syncState === 'saved') { this.syncState = 'idle'; this.syncMessage = ''; }
     this.save(c);
     this.notify();
+    if (own && id === this.currentId) this.syncSoon();
   }
 
   private save(c: RepairCase): void {
@@ -219,6 +250,15 @@ class CaseStore extends Emitter {
     return [];
   }
 
+  /** Judge a reading taken here, or change the judgement. The value itself never changes. */
+  judge(id: string, judgement: Judgement | null): string | null {
+    const c = this.current, m = c?.measurements.find(x => x.id === id);
+    if (!c || !m || isDeskReading(m)) return null;
+    const problem = judgementProblem(judgement, m.reference, m.note);
+    if (!problem) this.patch(c.id, { measurements: c.measurements.map(x => x.id === id ? { ...x, judgement } : x) });
+    return problem;
+  }
+
   addClaim(claim: Omit<CaseClaim, 'id' | 'at'>): void {
     const c = this.current ?? this.create();
     this.patch(c.id, { claims: [...c.claims, { ...claim, id: `C${c.claims.length + 1}-${Date.now().toString(36)}`, at: new Date().toISOString() }] });
@@ -227,16 +267,18 @@ class CaseStore extends Emitter {
   importJson(text: string): void {
     const c = fromImported(JSON.parse(text));
     if (this.cases.some(x => x.id === c.id)) c.id = `${c.id}-imported-${Date.now().toString(36)}`;
+    c.unsent = true;
     this.cases = [c, ...this.cases];
     this.save(c);
     this.select(c.id);
+    this.syncSoon();
   }
 }
 
 export const caseStore = new CaseStore();
 
 export const useCaseStore = createStoreHook(caseStore, () => ({
-  cases: caseStore.cases, current: caseStore.current, link: caseStore.link, deskToConfirm: caseStore.deskToConfirm,
+  cases: caseStore.cases, current: caseStore.current, link: caseStore.link, deskToConfirm: caseStore.deskToConfirm, linked: caseStore.linked,
   bench: caseStore.bench, targetNote: caseStore.targetNote,
   syncState: caseStore.syncState, syncMessage: caseStore.syncMessage, error: caseStore.error,
 }));

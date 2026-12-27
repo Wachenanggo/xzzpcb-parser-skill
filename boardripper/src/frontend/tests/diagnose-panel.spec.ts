@@ -15,7 +15,10 @@ const BVR = path.resolve(dir, '../public/samples/test-board.bvr');
 const SHOTS = process.env.SHOTS;
 
 const id = (p: Page, t: string) => p.getByTestId(t);
-const tab = (p: Page, t: string) => id(p, `dx-tab-${t}`).click();
+const tab = async (p: Page, t: string) => {
+  if (!await id(p, `dx-tab-${t}`).isVisible()) await id(p, 'dx-more').click();
+  await id(p, `dx-tab-${t}`).click();
+};
 
 async function open(page: Page, query = '') {
   const errors: string[] = [];
@@ -32,9 +35,10 @@ async function pick(page: Page, what: string) {
   await id(page, 'dx-find').fill(what);
   await id(page, 'dx-find').press('Enter');
 }
-async function record(page: Page, reading: string) {
+async function record(page: Page, reading: string, judgement = '') {
   await id(page, 'dx-safe').check();
   await id(page, 'dx-reading').fill(reading);
+  if (judgement) await id(page, `dx-judge-${judgement}`).click();
   await id(page, 'dx-save').click();
 }
 
@@ -154,23 +158,69 @@ test.describe('ticket link', () => {
     expect(page.url()).not.toContain(grant);
     expect(seen).toEqual([]);
     await id(page, 'dx-desk-confirm').getByRole('button', { name: 'This is our Service Desk' }).click();
-    await expect(id(page, 'dx-case')).toContainText('IRL-2026-0001');
+    await expect(id(page, 'dx-bar')).toContainText('IRL-2026-0001');
+    await expect(id(page, 'dx-bar')).toContainText('Linked to');
+    expect(seen.filter(s => s.method === 'PUT')).toEqual([]);
+    await tab(page, 'cases');
     await expect(id(page, 'dx-case').getByLabel('Reported fault')).toHaveValue('No power');
     await tab(page, 'measure');
     await pick(page, 'PP_VDD_MAIN');
-    await record(page, '0.4');
+    // No button to press: the reading and the judgement go to the ticket.
+    await record(page, '0.4', 'short_suspected');
     await expect(id(page, 'dx-readings')).toContainText('PP_VDD_MAIN');
-    await tab(page, 'cases');
-    await id(page, 'dx-sync').click();
-    await expect(id(page, 'dx-case')).toContainText('Saved to IRL-2026-0001 (1 readings)');
+    await expect(id(page, 'dx-bar')).toContainText('Saved on the ticket (1 reading)');
+    await expect(id(page, 'dx-sync')).toHaveCount(0);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/linked-measure.png` });
     const put = seen.find(s => s.method === 'PUT')!;
     expect(put.auth).toBe(`Bearer ${grant}`);
     expect(put.body.length).toBeLessThan(5000);
     expect(put.body).toContain('synthetic_documented_xor.pcb');
-    await expect(id(page, 'dx-back')).toHaveAttribute('href', `${url}/#/t/IRL-2026-0001/board`);
+    await expect(id(page, 'dx-back')).toHaveAttribute('href', `${url}/#/t/IRL-2026-0001/diagnosis`);
+    expect(JSON.parse(put.body).case.irepairlab.measurements[0]).toMatchObject({ judgement: 'short_suspected' });
+    // Nothing to compare with: "Not close" asks for a reason, and the old judgement stays.
+    const verdict = id(page, 'dx-readings').getByLabel(/^Judgement of/);
+    await verdict.selectOption('abnormal');
+    await expect(id(page, 'dx-readings')).toContainText('no reference to compare with');
+    await expect(verdict).toHaveValue('short_suspected');
+    // A failed save says so, keeps the reading, and can be tried again.
     expired = true;
+    await verdict.selectOption('open_suspected');
+    await expect(id(page, 'dx-bar')).toContainText('expired');
+    expired = false;
+    seen.length = 0;
     await id(page, 'dx-sync').click();
-    await expect(id(page, 'dx-case')).toContainText('expired');
+    await expect(id(page, 'dx-bar')).toContainText('Saved on the ticket');
+    expect(JSON.parse(seen[0].body).case.irepairlab.measurements[0].judgement).toBe('open_suspected');
+  });
+  test('sends what was left unsent when the ticket is opened again', async ({ page }) => {
+    const link = `./?ticket=IRL-2026-0001#desk=${encodeURIComponent(url)}&grant=${grant}`;
+    await open(page, link);
+    await id(page, 'dx-desk-confirm').getByRole('button', { name: 'This is our Service Desk' }).click();
+    await expect(id(page, 'dx-bar')).toContainText('Linked to');
+    expired = true;
+    await pick(page, 'PP_VDD_MAIN');
+    await record(page, '0.4');
+    await expect(id(page, 'dx-bar')).toContainText('expired');
+    expired = false;
+    seen.length = 0;
+    await page.reload();
+    await expect(id(page, 'dx-bar')).toContainText('Saved on the ticket (1 reading)');
+    expect(seen.filter(s => s.method === 'PUT')).toHaveLength(1);
+  });
+  test('shows how far a reading is from the board file, and leaves the judgement to the technician', async ({ page }) => {
+    await open(page);
+    await tab(page, 'inspect');
+    await pick(page, 'C1');
+    await id(page, 'dx-component').locator('.dx-table button').first().click();
+    await tab(page, 'measure');
+    await expect(id(page, 'dx-kind')).toHaveValue('diode_mode');
+    await expect(id(page, 'dx-apart')).toContainText('Reference 0.412 V, from the board file');
+    await id(page, 'dx-reading').fill('0.02');
+    await expect(id(page, 'dx-apart')).toContainText('0.392 V below the reference 0.412 V');
+    await expect(page.locator('.dx-judge [aria-pressed="true"]')).toHaveCount(0);
+    await record(page, '0.02', 'abnormal');
+    await expect(id(page, 'dx-readings').getByLabel(/^Judgement of/)).toHaveValue('abnormal');
+    await expect(id(page, 'dx-readings')).toContainText('0.392 V below');
   });
   test('shows the part from the ticket and uses the readings of the desk without sending them back', async ({ page }) => {
     extra = { bench: { power: 'Dead, 0 A', seen: 'No light' }, readings: [{ id: 7, kind: 'resistance', point: 'C1.1', net: 'PP_VDD_MAIN', component: 'C1', reading: '0.4', unit: 'Ω', reference: '', reference_source: '', power_state: 'isolated_unpowered', instrument: 'C09', classification: '', phase: 'diagnosis', note: '', actor: 'Tech A', at: '2026-12-24T00:00:00.000Z' }] };
@@ -178,6 +228,7 @@ test.describe('ticket link', () => {
     expect(page.url()).not.toMatch(/ticket|part=|net=/);
     await expect(id(page, 'dx-target')).toContainText('Showing C1');
     await id(page, 'dx-desk-confirm').getByRole('button', { name: 'This is our Service Desk' }).click();
+    await tab(page, 'cases');
     await expect(id(page, 'dx-bench')).toContainText('Dead, 0 A');
     await tab(page, 'inspect');
     await expect(id(page, 'dx-component')).toContainText('10uF');
@@ -187,9 +238,7 @@ test.describe('ticket link', () => {
     await tab(page, 'assist');
     await id(page, 'dx-note-test').click();
     await expect(id(page, 'dx-note-test')).toBeDisabled();
-    await tab(page, 'cases');
-    await id(page, 'dx-sync').click();
-    await expect(id(page, 'dx-case')).toContainText('Saved to IRL-2026-0001 (0 readings)');
+    await expect(id(page, 'dx-bar')).toContainText('Saved on the ticket (0 readings)');
     const sent = JSON.parse(seen.find(s => s.method === 'PUT')!.body).case;
     expect(sent.measurements).toEqual([]);
     expect(sent.claims[0]).toMatchObject({ evidence_class: 'HYPOTHESIS' });
@@ -202,7 +251,7 @@ test.describe('ticket link', () => {
   test('sends nothing when the desk is refused', async ({ page }) => {
     await open(page, `./?ticket=IRL-2026-0001#desk=${encodeURIComponent(url)}&grant=${grant}`);
     await id(page, 'dx-desk-confirm').getByRole('button', { name: 'Do not connect' }).click();
-    await expect(id(page, 'dx-sync')).toHaveCount(0);
+    await expect(id(page, 'dx-bar')).toHaveCount(0);
     expect(seen).toEqual([]);
   });
 });

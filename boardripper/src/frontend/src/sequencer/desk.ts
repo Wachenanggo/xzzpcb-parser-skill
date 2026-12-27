@@ -4,7 +4,7 @@
  * id that starts with "desk-", are never sent back, and are replaced whenever
  * the ticket is read again, so a correction made at the desk arrives here.
  */
-import { KIND_LABEL, parseReading, POWER_LABEL, UNPOWERED_KINDS, type Measurement, type MeasurementKind, type PowerState } from './measurements';
+import { JUDGEMENT_LABEL, KIND_LABEL, parseReading, POWER_LABEL, UNPOWERED_KINDS, type Judgement, type Measurement, type MeasurementKind, type PowerState } from './measurements';
 
 export interface DeskReading {
   id: number; kind: string; point: string; net: string; component: string; reading: string; unit: string;
@@ -42,7 +42,8 @@ export function deskMeasurements(list: readonly DeskReading[]): { readings: Meas
       id: `${DESK}${r.id}`, at: r.at, kind, refdes, pin: at?.[2] ?? null, net: r.net || null, reading: { ...reading, raw: r.reading },
       powerState: r.power_state as PowerState, meterMode: r.instrument || KIND_LABEL[kind], groundReference: null, setup: null,
       reference: ref ? { value: ref.value, open: ref.open, raw: r.reference, source } : null,
-      technician: r.actor || null, note: [r.note, r.classification && `Technician's judgement: ${r.classification.replace(/_/g, ' ')}`, 'From the ticket'].filter(Boolean).join('. '), boardFile: null, boardSha256: null,
+      technician: r.actor || null, note: [r.note, 'From the ticket'].filter(Boolean).join('. '),
+      judgement: r.classification in JUDGEMENT_LABEL ? r.classification as Judgement : null, boardFile: null, boardSha256: null,
     });
   }
   return { readings, skipped: list.length - readings.length };

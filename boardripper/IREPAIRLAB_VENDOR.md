@@ -133,6 +133,13 @@ Reason: Circuit Sequencer's diagnostic rules on the open board. See `INTEGRATION
 - `src/panels/DiagnosePanel.tsx`, `diagnose/CasesTab.tsx`, `diagnose/AssistTab.tsx`: show the above; "Add to the case" for the suggested next test, marked as a hypothesis.
 - `tests/diagnose-panel.spec.ts`, `src/sequencer/sequencer.test.ts`: tests for it.
 
+2026-12-27, a judgement for each reading, saved to the ticket by itself:
+
+- `src/sequencer/measurements.ts`, `repair-case.ts`, `report.ts`, `desk.ts`: the technician's judgement (OK, Not close, Looks shorted, Looks open) and the plain difference with the reference. The app never judges by itself and has no limit values. Reason: the shop saw a number on the ticket, not what it meant.
+- `src/sequencer/case-store.ts`: readings, judgements and notes go to the linked ticket by themselves; what could not be sent is kept and sent later. Reason: technicians forgot the save button on the Cases tab.
+- `src/panels/DiagnosePanel.tsx`, `diagnose/MeasureTab.tsx`, `diagnose/CasesTab.tsx`, `src/index.css`: Measure first, less used tabs under "More", a line that says whether the work is on the ticket. "Inspect" is now called "Part info". Diode mode is chosen first when the board file has diode readings. The save button on Cases was replaced by "Try again" after a failure.
+- `tests/diagnose-panel.spec.ts`, `src/sequencer/sequencer.test.ts`: tests for it.
+
 ## Removed from upstream (2026-12-13)
 
 iRepairLab BV only ships the browser ("lite") build, which is built from `src/frontend`

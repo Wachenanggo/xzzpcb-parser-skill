@@ -51,6 +51,7 @@ is short-lived, and sits after `#` so it is not sent to GitHub. The technician a
 
 - `GET {desk}/api/v1/integrations/boardviewer/context` → `{ticket:{number,status}, device:{family,model,board_number,board_revision}, symptom, technician}`
 - `PUT {desk}/api/v1/integrations/boardviewer/case` with `{case}` → `{saved_at, measurements}`. Repeating it with the same `case_id` must not duplicate.
+- The app sends the case by itself after each change. `irepairlab.measurements[i].judgement` is `normal`, `abnormal`, `short_suspected`, `open_suspected` or null: the technician's own word, never the app's. `reference` has `value`, `open`, `raw` and `source`. A desk that does not know `judgement` ignores it.
 - `Authorization: Bearer <grant>`; 401 means expired. CORS: `https://wachenanggo.github.io`.
 
 ## Test results (2026-12-23)
