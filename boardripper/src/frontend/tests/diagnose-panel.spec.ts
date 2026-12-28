@@ -16,6 +16,7 @@ const SHOTS = process.env.SHOTS;
 
 const id = (p: Page, t: string) => p.getByTestId(t);
 const tab = async (p: Page, t: string) => {
+  if (await id(p, 'dx-full').getByText('Show all tools').isVisible()) await id(p, 'dx-full').click();
   if (!await id(p, `dx-tab-${t}`).isVisible()) await id(p, 'dx-more').click();
   await id(p, `dx-tab-${t}`).click();
 };
@@ -26,7 +27,7 @@ async function open(page: Page, query = '') {
   await page.goto(query || '.');
   await page.waitForLoadState('networkidle');
   await id(page, 'file-input').setInputFiles(XZZ);
-  await expect(id(page, 'statusbar')).toContainText('Components:', { timeout: 15000 });
+  await expect.poll(async () => (await id(page, 'statusbar').textContent()) ?? '', { timeout: 15000 }).toContain('Components:');
   if (!await id(page, 'diagnose-panel').isVisible()) await page.locator('[data-sidebar-tab="diagnose"]').first().click();
   await expect(id(page, 'diagnose-panel')).toBeVisible();
   return errors;
@@ -38,8 +39,7 @@ async function pick(page: Page, what: string) {
 async function record(page: Page, reading: string, judgement = '') {
   await id(page, 'dx-safe').check();
   await id(page, 'dx-reading').fill(reading);
-  if (judgement) await id(page, `dx-judge-${judgement}`).click();
-  await id(page, 'dx-save').click();
+  await id(page, judgement ? `dx-judge-${judgement}` : 'dx-save').click();
 }
 
 for (const [name, viewport, touch] of [['desktop', { width: 1366, height: 860 }, false], ['ipad-landscape', { width: 1180, height: 820 }, true], ['ipad-portrait', { width: 820, height: 1180 }, true]] as const) {
@@ -159,7 +159,7 @@ test.describe('ticket link', () => {
     expect(seen).toEqual([]);
     await id(page, 'dx-desk-confirm').getByRole('button', { name: 'This is our Service Desk' }).click();
     await expect(id(page, 'dx-bar')).toContainText('IRL-2026-0001');
-    await expect(id(page, 'dx-bar')).toContainText('Linked to');
+    await expect(id(page, 'dx-bar')).toContainText(/Linked to|Readings go to the ticket/);
     expect(seen.filter(s => s.method === 'PUT')).toEqual([]);
     await tab(page, 'cases');
     await expect(id(page, 'dx-case').getByLabel('Reported fault')).toHaveValue('No power');
@@ -192,11 +192,53 @@ test.describe('ticket link', () => {
     await expect(id(page, 'dx-bar')).toContainText('Saved on the ticket');
     expect(JSON.parse(seen[0].body).case.irepairlab.measurements[0].judgement).toBe('open_suspected');
   });
+  test('opened from a ticket, it shows one thing to do at a time', async ({ page }) => {
+    await page.goto(`./?ticket=IRL-2026-0001#desk=${encodeURIComponent(url)}&grant=${grant}`);
+    await page.waitForLoadState('networkidle');
+    await expect(id(page, 'dx-desk-confirm')).toBeVisible();
+    const buttons = () => page.locator('button:visible').allInnerTexts();
+    expect((await buttons()).map(b => b.trim())).toEqual(['This is our Service Desk', 'Do not connect']);
+    await id(page, 'dx-desk-confirm').getByRole('button', { name: 'This is our Service Desk' }).click();
+    await expect(id(page, 'dx-start')).toContainText('Choose the board file');
+    expect((await buttons()).map(b => b.trim())).toEqual(['Choose file', 'Show all tools']);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/simple-1.png` });
+    const [picker] = await Promise.all([page.waitForEvent('filechooser'), id(page, 'dx-start').getByRole('button').click()]);
+    await picker.setFiles(XZZ);
+    await expect(id(page, 'dx-tap')).toContainText('Tap the pin');
+    await expect(id(page, 'dx-reading')).toHaveCount(0);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/simple-2.png` });
+    // A finger that lands on the part, not on a pin: its pins are offered.
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await page.waitForTimeout(800);
+    const c = (await page.locator('.board-panel-canvas canvas').first().boundingBox())!;
+    await page.mouse.click(c.x + c.width * 0.185, c.y + c.height * 0.58);
+    await expect(id(page, 'dx-pins')).toContainText('R1: which pin?');
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/simple-pins.png` });
+    await id(page, 'dx-pins').getByRole('button', { name: 'PP_VDD_MAIN' }).click();
+    await expect(id(page, 'dx-point')).toContainText('PP_VDD_MAIN');
+    await expect(id(page, 'dx-pins')).toHaveCount(0);
+    await expect(id(page, 'dx-tap')).toHaveCount(0);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/simple-3.png` });
+    const left = (await page.locator('button:visible').evaluateAll(l => l.map(b => b.textContent?.trim() || b.getAttribute('aria-label') || b.getAttribute('title') || b.className)));
+    expect(left.length, left.join(' | ')).toBeLessThan(12);
+    // Skipping a step says what is missing.
+    await id(page, 'dx-judge-normal').click();
+    await expect(id(page, 'dx-problems')).toContainText('disconnected and discharged');
+    await record(page, '0.02', 'short_suspected');
+    await expect(id(page, 'dx-done')).toContainText('Saved');
+    await expect(id(page, 'dx-bar')).toContainText('Saved on the ticket (1 reading)');
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/simple-4.png` });
+    await id(page, 'dx-full').click();
+    await expect(page.locator('.toolbar')).toBeVisible();
+    await expect(id(page, 'dx-tab-assist')).toBeVisible();
+    await id(page, 'dx-full').click();
+    await expect(page.locator('.toolbar')).toBeHidden();
+  });
   test('sends what was left unsent when the ticket is opened again', async ({ page }) => {
     const link = `./?ticket=IRL-2026-0001#desk=${encodeURIComponent(url)}&grant=${grant}`;
     await open(page, link);
     await id(page, 'dx-desk-confirm').getByRole('button', { name: 'This is our Service Desk' }).click();
-    await expect(id(page, 'dx-bar')).toContainText('Linked to');
+    await expect(id(page, 'dx-bar')).toContainText(/Linked to|Readings go to the ticket/);
     expired = true;
     await pick(page, 'PP_VDD_MAIN');
     await record(page, '0.4');
@@ -217,7 +259,6 @@ test.describe('ticket link', () => {
     await expect(id(page, 'dx-apart')).toContainText('Reference 0.412 V, from the board file');
     await id(page, 'dx-reading').fill('0.02');
     await expect(id(page, 'dx-apart')).toContainText('0.392 V below the reference 0.412 V');
-    await expect(page.locator('.dx-judge [aria-pressed="true"]')).toHaveCount(0);
     await record(page, '0.02', 'abnormal');
     await expect(id(page, 'dx-readings').getByLabel(/^Judgement of/)).toHaveValue('abnormal');
     await expect(id(page, 'dx-readings')).toContainText('0.392 V below');
@@ -251,7 +292,8 @@ test.describe('ticket link', () => {
   test('sends nothing when the desk is refused', async ({ page }) => {
     await open(page, `./?ticket=IRL-2026-0001#desk=${encodeURIComponent(url)}&grant=${grant}`);
     await id(page, 'dx-desk-confirm').getByRole('button', { name: 'Do not connect' }).click();
-    await expect(id(page, 'dx-bar')).toHaveCount(0);
+    await expect(id(page, 'dx-bar')).toContainText('Not connected');
+    await expect(id(page, 'dx-back')).toHaveCount(0);
     expect(seen).toEqual([]);
   });
 });

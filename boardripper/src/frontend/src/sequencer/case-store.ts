@@ -12,6 +12,7 @@ import { dropTicketLink, fetchContext, isTrustedDesk, sendCase, takeTicketLink, 
 
 const DB = 'irepairlab-cases';
 const STORE = 'cases';
+const FULL_KEY = 'irepairlab-all-tools';
 const CURRENT_KEY = 'irepairlab-current-case';
 
 function openDb(): Promise<IDBDatabase> {
@@ -75,6 +76,15 @@ class CaseStore extends Emitter {
   /** Writes run one after another, so a slow one cannot overwrite a newer. */
   private writes: Promise<void> = Promise.resolve();
 
+  /** Opened from a ticket: only what is needed to take a reading, until the person asks for all tools. */
+  private full = false;
+  get simple(): boolean { return !!this.link && !this.full; }
+  setFull(full: boolean): void {
+    this.full = full;
+    try { if (full) localStorage.setItem(FULL_KEY, '1'); else localStorage.removeItem(FULL_KEY); } catch { /* for this visit only */ }
+    this.notify();
+  }
+
   private timer: ReturnType<typeof setTimeout> | null = null;
 
   get current(): RepairCase | null { return this.cases.find(c => c.id === this.currentId) ?? null; }
@@ -90,6 +100,7 @@ class CaseStore extends Emitter {
     } catch (e) { this.error = `Saved cases could not be read: ${String(e)}`; log.ui.error(this.error); }
     try { this.currentId = localStorage.getItem(CURRENT_KEY); } catch { /* none */ }
     if (!this.current) this.currentId = null;
+    try { this.full = localStorage.getItem(FULL_KEY) === '1'; } catch { /* simple first */ }
     this.link = takeTicketLink();
     // What could not be sent goes out when the internet is back.
     window.addEventListener('online', () => this.syncSoon());
@@ -278,7 +289,7 @@ class CaseStore extends Emitter {
 export const caseStore = new CaseStore();
 
 export const useCaseStore = createStoreHook(caseStore, () => ({
-  cases: caseStore.cases, current: caseStore.current, link: caseStore.link, deskToConfirm: caseStore.deskToConfirm, linked: caseStore.linked,
+  cases: caseStore.cases, current: caseStore.current, link: caseStore.link, deskToConfirm: caseStore.deskToConfirm, linked: caseStore.linked, simple: caseStore.simple,
   bench: caseStore.bench, targetNote: caseStore.targetNote,
   syncState: caseStore.syncState, syncMessage: caseStore.syncMessage, error: caseStore.error,
 }));

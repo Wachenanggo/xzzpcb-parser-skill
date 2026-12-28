@@ -10885,7 +10885,8 @@ p.dx-problems { padding-left: 10px; }
 /* The technician's judgement: colour and words, never colour alone. */
 .dx-judge { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .dx-judge button { min-height: 44px; border: 1px solid var(--border); border-radius: 5px; background: var(--bg-tertiary); color: var(--text-primary); font: inherit; cursor: pointer; }
-.dx-judge button[aria-pressed="true"] { font-weight: 600; border-width: 2px; border-color: var(--j); background: color-mix(in srgb, var(--j) 25%, var(--bg-tertiary)); }
+.dx-judge button { font-weight: 600; border: 2px solid var(--j); background: color-mix(in srgb, var(--j) 20%, var(--bg-tertiary)); }
+.dx-judge button:disabled { opacity: 0.5; }
 .dx-panel { --j: var(--text-secondary); }
 .dx-j-normal { --j: var(--success); }
 .dx-j-abnormal, .dx-j-open_suspected, .dx-j-intermittent { --j: var(--warning); }
@@ -10893,3 +10894,32 @@ p.dx-problems { padding-left: 10px; }
 .dx-read { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .dx-verdict { flex: none; max-width: 60%; padding: 3px 8px; border: 1px solid var(--j); border-radius: 5px; background: color-mix(in srgb, var(--j) 18%, var(--bg-tertiary)); color: var(--text-primary); font: inherit; font-size: 12px; }
 @media (pointer: coarse) { select.dx-verdict { min-height: 40px; font-size: 16px; } }
+
+/* Opened from a ticket: the board, the side switch and the Diagnose panel. "Show all tools" brings the rest back. */
+.dx-simple > .toolbar, .dx-simple .activity-rail, .dx-simple .statusbar, .dx-simple .home-backdrop, .dx-simple .board-sidebar, .dx-simple .board-sidebar-toggle-group, .dx-simple .sidebar-tabs { display: none; }
+.dx-simple .board-status-indicators > :not(.overlay-seg:has([data-testid="side-top"])):not(:has([data-testid="side-top"])) { display: none; }
+.dx-simple .dx-panel { font-size: 15px; }
+.dx-simple .dx-bar { font-size: 14px; }
+.dx-simple .dx-title, .dx-step h3 { font-size: 18px; margin: 8px 0 12px; }
+.dx-simple .dx-judge button, .dx-simple .dx-form input:not([type="checkbox"]) { min-height: 52px; font-size: 17px; }
+.dx-simple .dx-panel small { font-size: 13px; }
+.dx-simple .dx-point { font-size: 16px; }
+.dx-big { width: 100%; min-height: 56px; font-size: 17px; font-weight: 600; }
+.dx-ask { margin: 4px 0 -4px; }
+.dx-done { margin: 8px 0; padding: 10px; border-radius: 5px; background: color-mix(in srgb, var(--success) 18%, var(--bg-tertiary)); }
+.dx-tools { display: block; min-height: 44px; margin-top: 16px; }
+.dx-simple .board-status-indicators[data-collapsed="true"] > .overlay-collapse { display: flex; }
+.dx-simple .load-steps, .dx-simple [data-testid="flip-axis-btn"], .dx-simple [data-testid="legend-btn"], .dx-simple .overlay-collapse:not([aria-expanded="false"]) { display: none; }
+.dx-simple [data-testid="side-switch"] { height: 46px; }
+.dx-simple [data-testid="side-switch"] .overlay-seg-btn { min-width: 96px; justify-content: center; font-size: 15px; }
+.dx-simple .minimap-head > button, .dx-simple .minimap-head-seg, .dx-simple .minimap-head-mode { display: none; }
+.dx-simple .dx-point { min-height: 0; }
+.dx-simple .board-perf-toggle, .dx-simple .board-hud { display: none !important; }
+@media (max-width: 760px) {
+  .dx-simple .dockview-wrapper { flex-direction: column; }
+  .dx-simple .dockview-wrapper > .dockview-container { order: 0 !important; flex: 1 1 45%; min-height: 0; width: 100%; }
+  .dx-simple .dockview-wrapper > .sidebar { order: 1 !important; flex: 0 1 auto; max-height: 58%; width: 100% !important; min-width: 0; }
+  .dx-simple .sidebar-resize-handle { display: none; }
+}
+.dx-pins { display: grid; gap: 8px; margin-bottom: 12px; }
+.dx-pins .dx-btn { display: flex; gap: 12px; align-items: center; min-height: 48px; text-align: left; font-size: 16px; overflow-wrap: anywhere; }

@@ -1,3 +1,4 @@
+import { useCaseStore } from '../sequencer/case-store';
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { useT } from '../i18n/react';
 import { IconLayoutSidebar, IconLayoutSidebarRight } from '@tabler/icons-react';
@@ -26,7 +27,9 @@ import { useSidebarState } from '../hooks/useSidebarState';
 
 export function Sidebar() {
   const t = useT();
-  const { side, collapsed, activeTab, rail, autoHide } = useSidebarState();
+  const { side, collapsed, activeTab: chosenTab, rail, autoHide: hides } = useSidebarState();
+  const { simple } = useCaseStore();
+  const activeTab = simple ? 'diagnose' : chosenTab, autoHide = hides && !simple;
   const [width, setWidth] = useState(loadWidth);
   const dragging = useRef(false);
   const startX = useRef(0);

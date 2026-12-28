@@ -8,6 +8,7 @@ import { useBoardStore } from '../hooks/useBoardStore';
 import { BoardSidebar } from '../components/BoardSidebar';
 import { pdfPanelId, isLinkActivating, activateLinkedPanel, isAutoSwitchLinked } from '../store/dockview-api';
 import { pdfStore } from '../store/pdf-store';
+import { caseStore } from '../sequencer/case-store';
 import { fileInputRefs } from '../store/file-inputs';
 import { log } from '../store/log-store';
 import { isTouchPrimary } from '../device-profile';
@@ -311,7 +312,7 @@ export function BoardViewerPanel(props: IDockviewPanelProps<{ boardTabId?: numbe
   // On a tablet the context menu is a long-press, and nothing on screen says
   // so — the first board a touch device opens gets told, once.
   useEffect(() => {
-    if (!thisTab?.board || !isTouchPrimary()) return;
+    if (!thisTab?.board || !isTouchPrimary() || caseStore.simple) return;
     const KEY = 'boardripper-touch-menu-hint-shown';
     try {
       if (localStorage.getItem(KEY)) return;

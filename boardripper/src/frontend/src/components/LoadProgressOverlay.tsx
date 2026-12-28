@@ -102,7 +102,7 @@ export function LoadProgressOverlay() {
   };
 
   return (
-    <div style={containerStyle} role="status" aria-live="polite" aria-labelledby="load-progress-title">
+    <div className={failed ? undefined : 'load-steps'} style={containerStyle} role="status"aria-live="polite" aria-labelledby="load-progress-title">
       <div style={panelStyle}>
         <button
           style={closeBtnStyle}

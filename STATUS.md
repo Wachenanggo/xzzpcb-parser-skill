@@ -14,6 +14,7 @@ Last updated: 2026-12-28 · Branch: `irepairlab-bv` · History: `git log`
 | Link from a Service Desk ticket and back | Service Desk browser test with this app's build and a synthetic board |
 | Ticket link, second step (live since 2026-12-28) | 2026-12-24: 844 unit tests and 18 Diagnose browser tests pass; run once by script with the real Service Desk 0.3.0 server and a synthetic board, both directions |
 | Judgement and automatic saving (live since 2026-12-28) | 2026-12-27: 847 unit tests and 11 Diagnose browser tests on the built app pass; opened from the real Service Desk (branch `feature/0.5.0`) with a synthetic board, the reading and its judgement appear on the ticket without a save button |
+| Simple screen for a ticket (not live yet) | 2026-12-28: 847 unit tests and 12 Diagnose browser tests on the built app pass (Chromium). One step at a time, fewer than 12 buttons in sight while measuring (78 before). Not tried on a real iPad or with a real board file |
 | Pages deploy | Workflow runs succeed (app at `/`, legacy viewer at `/legacy/`) |
 | Live site, `be05a9d` | 2026-12-28, Chromium at 1180 px: opened from a ticket on the Service Desk test site, a synthetic board, one reading judged; it appeared on the ticket by itself. `/legacy/` answers 200. The version before is `411c33d` |
 | Live site, `411c33d` | 2026-12-24, Chromium at 1440, 1180 and 820 px: a synthetic board opened, a reading was saved to a case, no page errors. `/legacy/` answers 200 |

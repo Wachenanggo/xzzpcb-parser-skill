@@ -140,6 +140,14 @@ Reason: Circuit Sequencer's diagnostic rules on the open board. See `INTEGRATION
 - `src/panels/DiagnosePanel.tsx`, `diagnose/MeasureTab.tsx`, `diagnose/CasesTab.tsx`, `src/index.css`: Measure first, less used tabs under "More", a line that says whether the work is on the ticket. "Inspect" is now called "Part info". Diode mode is chosen first when the board file has diode readings. The save button on Cases was replaced by "Try again" after a failure.
 - `tests/diagnose-panel.spec.ts`, `src/sequencer/sequencer.test.ts`: tests for it.
 
+2026-12-28, simple screen when a board is opened from a ticket (reason: 78 buttons were in sight, technicians did not know where to tap). Nothing is removed: "Show all tools" brings the full app back and is remembered; opening the app without a ticket is unchanged.
+- `src/App.tsx`, `src/components/Sidebar.tsx`, `src/index.css` (`.dx-simple`): toolbar, rail, status bar, right panel, extra canvas buttons and the finished loading steps are hidden; Top and Bottom stay, larger. On a phone the panel is below the board.
+- `src/components/LoadProgressOverlay.tsx`: class name while nothing failed, so a failed load is still shown.
+- `src/panels/BoardViewerPanel.tsx`: no "press and hold" tip in the simple screen.
+- `src/sequencer/case-store.ts`: `simple`, `setFull`.
+- `src/panels/DiagnosePanel.tsx`, `diagnose/MeasureTab.tsx`: choose the file, tap the pin (or the part, then pick its pin), type, tap one of four answers to save. The answers are now the save buttons, also in the full app; "Save, I am not sure yet" saves without a judgement.
+- `tests/diagnose-panel.spec.ts`: tests for it.
+
 ## Removed from upstream (2026-12-13)
 
 iRepairLab BV only ships the browser ("lite") build, which is built from `src/frontend`

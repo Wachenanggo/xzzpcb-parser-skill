@@ -11,11 +11,11 @@ import { isDeskReading } from '../../sequencer/desk';
 import { Empty } from './shared';
 
 /** kind null: not chosen yet, so diode mode when the board file has diode readings. */
-export interface FormState { kind: MeasurementKind | null; judgement: Judgement | null; power: PowerState | ''; text: string; ground: string; setup: string; mode: string; refText: string; refSource: string; note: string }
-export const EMPTY_FORM: FormState = { kind: null, judgement: null, power: '', text: '', ground: '', setup: '', mode: '', refText: '', refSource: '', note: '' };
+export interface FormState { kind: MeasurementKind | null; power: PowerState | ''; text: string; ground: string; setup: string; mode: string; refText: string; refSource: string; note: string }
+export const EMPTY_FORM: FormState = { kind: null, power: '', text: '', ground: '', setup: '', mode: '', refText: '', refSource: '', note: '' };
 
-export function MeasureTab({ board, partIndex, pinIndex, net, form, setForm }: {
-  board: BoardData | null; partIndex: number | null; pinIndex: number | null; net: string | null;
+export function MeasureTab({ simple, board, partIndex, pinIndex, net, form, setForm }: {
+  simple: boolean; board: BoardData | null; partIndex: number | null; pinIndex: number | null; net: string | null;
   form: FormState; setForm: (f: FormState) => void;
 }) {
   const hasDiode = useMemo(() => !!board?.parts.some(p => p.pins.some(x => x.diode && x.diode.kind !== 'none')), [board]);
@@ -23,10 +23,11 @@ export function MeasureTab({ board, partIndex, pinIndex, net, form, setForm }: {
   const { current } = useCaseStore();
   const [problems, setProblems] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
   const pin = board && partIndex != null && pinIndex != null ? pinView(board, partIndex, pinIndex) : null;
   const useNet = pin ? pin.net : net;
   const stored = pin?.references.find(r => kind === 'diode_mode' ? r.kind === 'diode' : kind === 'voltage' && r.kind === 'voltage');
-  const set = (p: Partial<FormState>) => { setProblems([]); setForm({ ...form, ...p }); };
+  const set = (p: Partial<FormState>) => { setProblems([]); setDone(false); setForm({ ...form, ...p }); };
   const unpowered = UNPOWERED_KINDS.has(kind);
   const typedRef = form.refText.trim() ? parseReading(form.refText, kind) : null;
   const reference = typedRef ? { ...typedRef, source: form.refSource } : stored && !form.refText.trim() ? { value: stored.volts, open: stored.open, raw: stored.raw, source: stored.source } : null;
@@ -34,7 +35,7 @@ export function MeasureTab({ board, partIndex, pinIndex, net, form, setForm }: {
   const apart = typed && difference(typed, reference, kind);
   const free = kind === 'waveform' || kind === 'visual';
 
-  const save = async () => {
+  const save = async (judgement: Judgement | null) => {
     if (!form.power) { setProblems([unpowered ? 'Confirm the board is disconnected and discharged.' : 'Choose the power state.']); return; }
     if (form.refText.trim() && !typedRef) { setProblems([`"${form.refText.trim()}" is not a reference value.`]); return; }
     setBusy(true);
@@ -43,29 +44,34 @@ export function MeasureTab({ board, partIndex, pinIndex, net, form, setForm }: {
         kind, refdes: pin?.refdes ?? null, pin: pin?.pin ?? null, net: useNet, text: form.text, powerState: form.power,
         meterMode: form.mode.trim() || KIND_LABEL[kind], groundReference: form.ground.trim() || null, setup: form.setup.trim() || null,
         reference,
-        technician: current?.technician ?? null, note: form.note.trim() || null, judgement: form.judgement,
+        technician: current?.technician ?? null, note: form.note.trim() || null, judgement,
       });
       setProblems(out);
-      if (!out.length) setForm({ ...form, text: '', refText: '', note: '', judgement: null });
+      if (!out.length) setForm({ ...form, text: '', refText: '', note: '' });
+      setDone(!out.length);
     } finally { setBusy(false); }
   };
 
-  const ground = <label>Ground reference{kind === 'voltage' ? '' : ' (optional)'}
-    <input value={form.ground} data-testid="dx-ground" onChange={e => set({ ground: e.target.value })} placeholder="Where the black probe was" /></label>;
-
-  return (
-    <>
-      <div className="dx-point" data-testid="dx-point">
-        {pin ? <span translate="no" className="dx-mono">{pin.refdes}.{pin.pin}{pin.net ? ` / ${pin.net}` : ' (not connected)'}</span>
-          : useNet ? <span translate="no" className="dx-mono">{useNet}</span>
-            : <span className="dx-dim">Tap the pin you are probing</span>}
-      </div>
-      <form className="dx-form" onSubmit={e => { e.preventDefault(); void save(); }}>
+  const mode = (
         <label>Mode
           <select value={kind} data-testid="dx-kind" onChange={e => { const next = e.target.value as MeasurementKind; set({ kind: next, power: UNPOWERED_KINDS.has(next) === unpowered ? form.power : '' }); }}>
             {(Object.keys(KIND_LABEL) as MeasurementKind[]).map(k => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
           </select>
         </label>
+  );
+  const ground = <label>Ground reference{kind === 'voltage' ? '' : ' (optional)'}
+    <input value={form.ground} data-testid="dx-ground" onChange={e => set({ ground: e.target.value })} placeholder="Where the black probe was" /></label>;
+
+  return (
+    <>
+      {done && <p className="dx-done" role="status" data-testid="dx-done">Saved. Tap the next pin.</p>}
+      {(!simple || !!pin || !!useNet) && <div className="dx-point" data-testid="dx-point">
+        {pin ? <span translate="no" className="dx-mono">{pin.refdes}.{pin.pin}{pin.net ? ` / ${pin.net}` : ' (not connected)'}</span>
+          : useNet ? <span translate="no" className="dx-mono">{useNet}</span>
+            : <span className="dx-dim">Tap the pin you are probing</span>}
+      </div>}
+      {(!simple || !!pin || !!useNet) && <form className="dx-form" onSubmit={e => { e.preventDefault(); void save(null); }}>
+        {!simple && mode}
         {unpowered ? (
           <label className="dx-check"><input type="checkbox" data-testid="dx-safe" checked={form.power === 'isolated_unpowered'} onChange={e => set({ power: e.target.checked ? 'isolated_unpowered' : '' })} />
             <span>Battery and all power are disconnected and the rails are discharged</span></label>
@@ -81,14 +87,18 @@ export function MeasureTab({ board, partIndex, pinIndex, net, form, setForm }: {
           <input value={form.text} data-testid="dx-reading" onChange={e => set({ text: e.target.value })} placeholder={kind === 'diode_mode' ? '0.412, 412m or OL' : kind === 'resistance' ? '4.7k or OL' : ''} autoCorrect="off" autoCapitalize="off" spellCheck={false} />
           {reference && <small data-testid="dx-apart">{apart ?? `Reference ${formatValue(reference.value, reference.open, kind)}`}{!typedRef && ', from the board file'}</small>}
         </label>
-        <div className="dx-judge" role="group" aria-label="Your judgement">
-          {JUDGEMENTS.map(j => <button key={j} type="button" className={`dx-j-${j}`} aria-pressed={form.judgement === j} data-testid={`dx-judge-${j}`} onClick={() => set({ judgement: form.judgement === j ? null : j })}>{JUDGEMENT_LABEL[j]}</button>)}
-        </div>
         {kind === 'voltage' && ground}
         {(kind === 'current' || kind === 'frequency' || kind === 'waveform') && <label>Instrument and setup
           <input value={form.setup} onChange={e => set({ setup: e.target.value })} placeholder="Probe, range, coupling" /></label>}
+        {problems.length > 0 && <ul className="dx-problems" role="alert" data-testid="dx-problems">{problems.map(p => <li key={p}>{p}</li>)}</ul>}
+        <p className="dx-ask" id="dx-ask">How is it? Tap one to save.</p>
+        <div className="dx-judge" role="group" aria-labelledby="dx-ask">
+          {JUDGEMENTS.map(j => <button key={j} type="button" className={`dx-j-${j}`} disabled={busy} data-testid={`dx-judge-${j}`} onClick={() => void save(j)}>{JUDGEMENT_LABEL[j]}</button>)}
+        </div>
+        <button type="submit" className="dx-link" disabled={busy} data-testid="dx-save">Save, I am not sure yet</button>
         <details>
-          <summary>Note, reference and set-up</summary>
+          <summary>{simple ? `${KIND_LABEL[kind]}. Change, or add a note` : 'Note, reference and set-up'}</summary>
+          {simple && mode}
           <label>Note<input value={form.note} data-testid="dx-note" onChange={e => set({ note: e.target.value })} /></label>
           {stored && !form.refText && <p className="dx-notes">Using {stored.open ? 'OL' : `${stored.volts} V`} ({stored.source}).</p>}
           {kind !== 'voltage' && kind !== 'visual' && ground}
@@ -96,11 +106,9 @@ export function MeasureTab({ board, partIndex, pinIndex, net, form, setForm }: {
           {form.refText.trim() !== '' && <label>Where the reference comes from<input value={form.refSource} onChange={e => set({ refSource: e.target.value })} placeholder="Schematic page, datasheet, known-good board" /></label>}
           <label>Meter mode and polarity<input value={form.mode} onChange={e => set({ mode: e.target.value })} /></label>
         </details>
-        {problems.length > 0 && <ul className="dx-problems" role="alert" data-testid="dx-problems">{problems.map(p => <li key={p}>{p}</li>)}</ul>}
-        <button type="submit" className="dx-btn dx-btn-main" disabled={busy} data-testid="dx-save">Save reading</button>
-      </form>
-      <h4 className="dx-h">Readings in this case</h4>
-      {current?.measurements.length ? <ReadingList list={current.measurements} /> : <Empty>None yet. The first reading starts a case.</Empty>}
+      </form>}
+      {(!simple || !!current?.measurements.length) && <h4 className="dx-h">Readings in this case</h4>}
+      {current?.measurements.length ? <ReadingList list={current.measurements} /> : !simple && <Empty>None yet. The first reading starts a case.</Empty>}
     </>
   );
 }

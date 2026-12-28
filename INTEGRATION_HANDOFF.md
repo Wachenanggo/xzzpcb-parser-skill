@@ -17,7 +17,7 @@ New **Diagnose** tab in the left rail:
 | Charging | BQ24780S only, when that part number is on the board. Working steps and measuring list are separate, and each value says where it comes from |
 | Cases | Repair cases saved on the device, notes with evidence class, report, import and export |
 
-Ticket link: `?ticket=IRL-2026-0001` opens a case for that ticket. The Service Desk side is below.
+Ticket link: `?ticket=IRL-2026-0001` opens a case for that ticket. The Service Desk side is below. The app then shows a simple screen, one step at a time; "Show all tools" opens the full app.
 
 ## Files
 

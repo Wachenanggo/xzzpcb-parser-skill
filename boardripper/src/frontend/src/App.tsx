@@ -46,7 +46,7 @@ import { UpdatePrompt } from './components/UpdatePrompt';
 import { BackgroundLoadBanner } from './components/BackgroundLoadBanner';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { getAllExtensions, getFileExtension } from './parsers';
-import { caseStore } from './sequencer/case-store';
+import { caseStore, useCaseStore } from './sequencer/case-store';
 import { themeStore } from './store/themes';
 import { updateStore } from './store/update-store';
 import { databankStore, captureDroppedFolder } from './store/databank-store';
@@ -199,11 +199,14 @@ function App() {
     }
   },[t]);
 
+  // A board opened from a ticket shows the board and the Diagnose panel only.
+  const { simple } = useCaseStore();
   const { side: sidebarSide, rail: sidebarRail, stage: sidebarStage, statusHidden: statusBarHidden } = useSidebarState();
   // The edge arrow is the way back when nothing of the sidebar area is on
   // screen — the 'hidden' stage in either layout (legacy: panel hidden; rail:
   // rail hidden too, "nothing but the board").
   const showEdgeArrow = sidebarStage === 'hidden';
+  useEffect(() => { if (simple && sidebarStage !== 'open') showSidebarTab('diagnose'); }, [simple, sidebarStage]);
 
   const handleDragEnter = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -393,7 +396,7 @@ function App() {
 
   return (
     <div
-      className="app-container"
+      className={`app-container${simple ? ' dx-simple' : ''}`}
       data-testid="app"
       onDragEnter={handleDragEnter}
       onDragLeave={handleDragLeave}
