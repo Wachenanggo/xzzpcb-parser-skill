@@ -146,6 +146,7 @@ Reason: Circuit Sequencer's diagnostic rules on the open board. See `INTEGRATION
 - `src/panels/BoardViewerPanel.tsx`: no "press and hold" tip in the simple screen.
 - `src/sequencer/case-store.ts`: `simple`, `setFull`.
 - `src/panels/DiagnosePanel.tsx`, `diagnose/MeasureTab.tsx`: choose the file, tap the pin (or the part, then pick its pin), type, tap one of four answers to save. The answers are now the save buttons, also in the full app; "Save, I am not sure yet" saves without a judgement.
+- `diagnose/MeasureTab.tsx` (2026-12-30): when a note or reference is what is missing, the closed part with those fields opens by itself (reason: the message named a field nobody could see).
 - `tests/diagnose-panel.spec.ts`: tests for it.
 
 ## Removed from upstream (2026-12-13)

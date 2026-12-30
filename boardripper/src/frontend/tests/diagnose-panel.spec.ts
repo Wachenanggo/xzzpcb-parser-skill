@@ -224,6 +224,15 @@ test.describe('ticket link', () => {
     // Skipping a step says what is missing.
     await id(page, 'dx-judge-normal').click();
     await expect(id(page, 'dx-problems')).toContainText('disconnected and discharged');
+    // OK without a reference needs a note: the field for it opens by itself.
+    await expect(id(page, 'dx-note')).toBeHidden();
+    await id(page, 'dx-kind').evaluate((e: HTMLSelectElement) => { e.value = 'resistance'; e.dispatchEvent(new Event('change', { bubbles: true })); });
+    await id(page, 'dx-safe').check();
+    await id(page, 'dx-reading').fill('4.7k');
+    await id(page, 'dx-judge-normal').click();
+    await expect(id(page, 'dx-problems')).toContainText('no reference to compare with');
+    await expect(id(page, 'dx-note')).toBeVisible();
+    await id(page, 'dx-kind').selectOption('diode_mode');
     await record(page, '0.02', 'short_suspected');
     await expect(id(page, 'dx-done')).toContainText('Saved');
     await expect(id(page, 'dx-bar')).toContainText('Saved on the ticket (1 reading)');

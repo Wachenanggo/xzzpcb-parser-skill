@@ -24,6 +24,7 @@ export function MeasureTab({ simple, board, partIndex, pinIndex, net, form, setF
   const [problems, setProblems] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const [more, setMore] = useState(false);
   const pin = board && partIndex != null && pinIndex != null ? pinView(board, partIndex, pinIndex) : null;
   const useNet = pin ? pin.net : net;
   const stored = pin?.references.find(r => kind === 'diode_mode' ? r.kind === 'diode' : kind === 'voltage' && r.kind === 'voltage');
@@ -47,6 +48,8 @@ export function MeasureTab({ simple, board, partIndex, pinIndex, net, form, setF
         technician: current?.technician ?? null, note: form.note.trim() || null, judgement,
       });
       setProblems(out);
+      // The note and the reference are in the closed part: open it when one of them is what is missing.
+      if (out.some(p => /note|reference/i.test(p))) setMore(true);
       if (!out.length) setForm({ ...form, text: '', refText: '', note: '' });
       setDone(!out.length);
     } finally { setBusy(false); }
@@ -96,7 +99,7 @@ export function MeasureTab({ simple, board, partIndex, pinIndex, net, form, setF
           {JUDGEMENTS.map(j => <button key={j} type="button" className={`dx-j-${j}`} disabled={busy} data-testid={`dx-judge-${j}`} onClick={() => void save(j)}>{JUDGEMENT_LABEL[j]}</button>)}
         </div>
         <button type="submit" className="dx-link" disabled={busy} data-testid="dx-save">Save, I am not sure yet</button>
-        <details>
+        <details open={more} onToggle={e => setMore(e.currentTarget.open)}>
           <summary>{simple ? `${KIND_LABEL[kind]}. Change, or add a note` : 'Note, reference and set-up'}</summary>
           {simple && mode}
           <label>Note<input value={form.note} data-testid="dx-note" onChange={e => set({ note: e.target.value })} /></label>
