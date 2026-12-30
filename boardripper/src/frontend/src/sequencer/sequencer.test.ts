@@ -13,6 +13,7 @@ import { conflicts, investigate } from './diagnose';
 import { fromImported, newCase, sameBoard, toSchemaCase, validateSchemaCase } from './repair-case';
 import { buildReport } from './report';
 import { deskMeasurements, mergeDesk, type DeskReading } from './desk';
+import { findOnBoard } from './reading-store';
 import { deskOrigin, parseTicketLink } from './ticket-link';
 import { chargingSequence, findCharger } from './charging';
 
@@ -157,6 +158,27 @@ describe('measurements', () => {
       expect(measurementProblems({ ...draft, judgement, note: 'Same as board 7' })).toEqual([]);
     }
     expect(measurementProblems({ ...draft, judgement: 'short_suspected' })).toEqual([]);
+  });
+});
+
+describe('where a saved reading is on the board', () => {
+  const b = board([['J10000', ['GND', 'SENSE_P']], ['C1', ['SENSE_P', 'GND']], ['R7', ['A', 'B']], ['R7', ['A', 'B']]]);
+  const at = (x: object) => findOnBoard(b, 'a.brd', { refdes: null, pin: null, net: null, boardFile: 'a.brd', ...x });
+  it('finds the pin, the part or the net, also from a ticket that writes in small letters', () => {
+    expect(at({ refdes: 'J10000', pin: '2', net: 'SENSE_P' })).toEqual({ partIndex: 0, pinIndex: 1 });
+    expect(at({ refdes: 'j10000', pin: '2', net: 'sense_p', boardFile: null })).toEqual({ partIndex: 0, pinIndex: 1 });
+    expect(at({ refdes: 'C1' })).toEqual({ partIndex: 1, pinIndex: null });
+    expect(at({ net: 'SENSE_P' })).toEqual({ net: 'SENSE_P' });
+  });
+  it('does not guess', () => {
+    expect(at({ refdes: 'J10000', pin: '2', net: 'SENSE_P', boardFile: 'b.brd' })).toBeNull();
+    expect(at({ refdes: 'J10000', pin: '2', net: 'GND' })).toBeNull();
+    expect(at({ refdes: 'J10000', pin: '9', net: 'SENSE_P' })).toBeNull();
+  });
+  it('tells two parts with the same name apart by their place, and shows only the net without it', () => {
+    expect(at({ refdes: 'R7', pin: '1', net: 'A', spot: { part: 3, pin: 0 } })).toEqual({ partIndex: 3, pinIndex: 0 });
+    expect(at({ refdes: 'R7', pin: '1', net: 'A' })).toEqual({ net: 'A' });
+    expect(at({ refdes: 'J10000', pin: '2', net: 'SENSE_P', spot: { part: 1, pin: 0 } }), 'a wrong place is not believed').toEqual({ partIndex: 0, pinIndex: 1 });
   });
 });
 

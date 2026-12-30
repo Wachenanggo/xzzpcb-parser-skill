@@ -117,6 +117,9 @@ const STATUS_NOTE: Partial<Record<PinDiffStatus, MessageRef>> = {
  *  the cyan selection set. Cyan to tie the glow to the cyan selection outline. */
 const SHARED_NET_GLOW = 0x00e5ff;
 
+/** Ring around the one selected pin (teal): not used for nets, parts or marks. */
+const PIN_MARK = 0x00e5d0;
+
 /** Container alpha applied to non-emphasized trace layers when one layer is
  *  bumped/pinned to the top, so the emphasized layer visually stands out. */
 const LAYER_DIM_ALPHA = 0.25;
@@ -4135,6 +4138,8 @@ export class BoardRenderer {
         // the way the initial load does, rotation included.
         if (this.board) this.fitToBoard(this.board);
         this.needsRender = true;
+      } else if (focus?.reveal) {
+        this.revealPins(focus.reveal);
       } else if (focus) {
         const focusPart = focus.partIndex != null ? this.board?.parts[focus.partIndex] : undefined;
         const focusRoot = focusPart ? this.rootForPart(focusPart) : undefined;
@@ -5638,6 +5643,27 @@ export class BoardRenderer {
     // ×1.25 over the setting (default 2 px → 2.5 px): enough primacy over
     // the member boxes, without the band the old ×1.7 world-mil stroke became.
     gfx.stroke({ width: stroke * 1.25, color: selColor, alpha: 1.0 });
+    if (sel.pinIndex !== null && this.isPartVisible(part)) this.drawPinMark(gfx, part, sel.pinIndex);
+  }
+
+  /** The one selected pin. Every pin of its net gets the same glow, so without
+   *  a mark of its own the selected one cannot be told from its neighbours.
+   *  A ring of constant size on the screen, dark under teal so it shows on any
+   *  scheme; when the pin is smaller than the ring, a dot says which one it is. */
+  private drawPinMark(gfx: Graphics, part: Part, pinIndex: number): void {
+    const pin = part.pins[pinIndex];
+    if (!pin) return;
+    const px = 1 / this.viewScale();
+    const b = pin.padBounds;
+    const size = Math.max(computePinRadius(renderSettingsStore.settings, pin.radius), b ? Math.max(b.maxX - b.minX, b.maxY - b.minY) / 2 : 0);
+    const { x, y } = pin.position, r = Math.max(size + 5 * px, 13 * px);
+    gfx.circle(x, y, r).stroke({ width: 14 * px, color: PIN_MARK, alpha: 0.28 });
+    gfx.circle(x, y, r).stroke({ width: 7 * px, color: 0x04181a, alpha: 0.9 });
+    gfx.circle(x, y, r).stroke({ width: 4 * px, color: PIN_MARK, alpha: 1 });
+    if (size < 9 * px) {
+      gfx.circle(x, y, 4 * px).fill({ color: 0x04181a, alpha: 0.9 });
+      gfx.circle(x, y, 2.6 * px).fill({ color: PIN_MARK, alpha: 1 });
+    }
   }
 
   private renderSelection() {
@@ -8740,6 +8766,27 @@ export class BoardRenderer {
     // A programmatic jump supersedes any in-flight wheel-zoom tween.
     this.zoomTween = null;
     if (!this.app.ticker.started) this.app.ticker.start();
+  }
+
+  /** Bring one of these pins into sight, the nearest one. No move when one is
+   *  already comfortably inside the view; the zoom is never changed. */
+  private revealPins(pins: ReadonlyArray<{ partIndex: number; pinIndex: number }>) {
+    const sw = this.containerEl.clientWidth, sh = this.containerEl.clientHeight;
+    if (sw === 0 || sh === 0) return;
+    // The toolbar lies over the top of the board, so a pin behind it counts as out of sight.
+    const mx = Math.min(72, sw * 0.15), my = Math.min(130, sh * 0.2);
+    let near: { at: Point; root: Container | undefined; d: number } | null = null;
+    for (const { partIndex, pinIndex } of pins) {
+      const part = this.board?.parts[partIndex], pin = part?.pins[pinIndex];
+      if (!part || !pin || !this.isPartVisible(part)) continue;
+      const root = this.rootForPart(part);
+      const w = this.sceneToWorld(pin.position, root);
+      const p = this.viewport.toScreen(w.x, w.y);
+      if (p.x >= mx && p.x <= sw - mx && p.y >= my && p.y <= sh - my) return;
+      const d = (p.x - sw / 2) ** 2 + (p.y - sh / 2) ** 2;
+      if (!near || d < near.d) near = { at: pin.position, root, d };
+    }
+    if (near) this.panToBounds({ minX: near.at.x, minY: near.at.y, maxX: near.at.x, maxY: near.at.y }, near.root);
   }
 
   /**

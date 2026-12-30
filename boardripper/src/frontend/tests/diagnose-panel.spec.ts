@@ -39,7 +39,8 @@ async function pick(page: Page, what: string) {
 async function record(page: Page, reading: string, judgement = '') {
   await id(page, 'dx-safe').check();
   await id(page, 'dx-reading').fill(reading);
-  await id(page, judgement ? `dx-judge-${judgement}` : 'dx-save').click();
+  if (judgement) await id(page, `dx-judge-${judgement}`).click();
+  await id(page, 'dx-save').click();
 }
 
 for (const [name, viewport, touch] of [['desktop', { width: 1366, height: 860 }, false], ['ipad-landscape', { width: 1180, height: 820 }, true], ['ipad-portrait', { width: 820, height: 1180 }, true]] as const) {
@@ -105,6 +106,7 @@ test('readings survive a reload and never mix with another board', async ({ page
   await tab(page, 'measure');
   await pick(page, 'PP_VDD_MAIN');
   await record(page, '12');
+  await expect(id(page, 'dx-done')).toContainText('Saved'); // said only when it is written on the device
   await expect(id(page, 'dx-readings')).toContainText('12');
   await page.reload();
   await open(page);
@@ -223,13 +225,14 @@ test.describe('ticket link', () => {
     expect(left.length, left.join(' | ')).toBeLessThan(12);
     // Skipping a step says what is missing.
     await id(page, 'dx-judge-normal').click();
+    await id(page, 'dx-save').click();
     await expect(id(page, 'dx-problems')).toContainText('disconnected and discharged');
     // OK without a reference needs a note: the field for it opens by itself.
     await expect(id(page, 'dx-note')).toBeHidden();
     await id(page, 'dx-kind').evaluate((e: HTMLSelectElement) => { e.value = 'resistance'; e.dispatchEvent(new Event('change', { bubbles: true })); });
     await id(page, 'dx-safe').check();
     await id(page, 'dx-reading').fill('4.7k');
-    await id(page, 'dx-judge-normal').click();
+    await id(page, 'dx-save').click();
     await expect(id(page, 'dx-problems')).toContainText('no reference to compare with');
     await expect(id(page, 'dx-note')).toBeVisible();
     await id(page, 'dx-kind').selectOption('diode_mode');

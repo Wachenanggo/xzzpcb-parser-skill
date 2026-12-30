@@ -101,6 +101,8 @@ export interface Measurement {
   judgement?: Judgement | null;
   boardFile: string | null;
   boardSha256: string | null;
+  /** Place of the pin in the board file. Tells apart parts and pins with the same name. Missing in older readings. */
+  spot?: { part: number; pin: number } | null;
 }
 
 export type MeasurementDraft = Omit<Measurement, 'id' | 'at' | 'reading' | 'boardFile' | 'boardSha256'> & { text: string };

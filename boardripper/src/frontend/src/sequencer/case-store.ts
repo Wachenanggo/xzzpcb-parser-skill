@@ -261,14 +261,18 @@ class CaseStore extends Emitter {
     return [];
   }
 
-  /** Judge a reading taken here, or change the judgement. The value itself never changes. */
-  judge(id: string, judgement: Judgement | null): string | null {
+  /** Judge a reading taken here, or change the judgement or the note. The value itself never changes. */
+  judge(id: string, judgement: Judgement | null, note?: string | null): string | null {
     const c = this.current, m = c?.measurements.find(x => x.id === id);
     if (!c || !m || isDeskReading(m)) return null;
-    const problem = judgementProblem(judgement, m.reference, m.note);
-    if (!problem) this.patch(c.id, { measurements: c.measurements.map(x => x.id === id ? { ...x, judgement } : x) });
+    const next = { ...m, judgement, note: note === undefined ? m.note : note };
+    const problem = judgementProblem(judgement, m.reference, next.note);
+    if (!problem && ((m.judgement ?? null) !== judgement || m.note !== next.note)) this.patch(c.id, { measurements: c.measurements.map(x => x.id === id ? next : x) });
     return problem;
   }
+
+  /** Waits until everything is written on this device. False: it could not be; `error` says why. */
+  async written(): Promise<boolean> { await this.writes; return !this.error; }
 
   addClaim(claim: Omit<CaseClaim, 'id' | 'at'>): void {
     const c = this.current ?? this.create();

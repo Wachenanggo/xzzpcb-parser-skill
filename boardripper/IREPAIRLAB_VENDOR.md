@@ -149,6 +149,14 @@ Reason: Circuit Sequencer's diagnostic rules on the open board. See `INTEGRATION
 - `diagnose/MeasureTab.tsx` (2026-12-30): when a note or reference is what is missing, the closed part with those fields opens by itself (reason: the message named a field nobody could see).
 - `tests/diagnose-panel.spec.ts`: tests for it.
 
+2026-12-30, saved readings, the four answers and the pin on the board are one selection (reason: an answer could not be seen as chosen, a saved reading could not be opened, and the board did not show which pin it was).
+- `src/sequencer/reading-store.ts` (new): which reading is open, what is typed but not saved for each pin, and where a saved reading is on the board. The board's own selection stays the only one; an open reading closes when something else is selected.
+- `src/panels/diagnose/MeasureTab.tsx`, `src/panels/DiagnosePanel.tsx`: the answers are one choice in the form (they were four save buttons), saved with the button below them; a tap on a card opens the reading. The measured value cannot be changed there. "Saved" is said when it is written on the device.
+- `src/sequencer/case-store.ts`, `measurements.ts`: change the answer and the note of a saved reading; `spot` keeps the place of the pin (older readings do not have it and still open).
+- `src/store/board-store.ts` (`showPin`, `showNet`, `reveal`), `src/renderer/BoardRenderer.ts` (`drawPinMark`, `revealPins`): a teal ring on the selected pin; the board moves only when the pin is out of sight and keeps its zoom. The ring is also there when a pin is tapped without the Diagnose tab.
+- `src/index.css`: the look of the answers, the cards and what is not saved yet.
+- `tests/diagnose-readings.spec.ts` (new), `tests/diagnose-panel.spec.ts`, `src/sequencer/sequencer.test.ts`, `playwright.lite.config.ts`: tests for it.
+
 ## Removed from upstream (2026-12-13)
 
 iRepairLab BV only ships the browser ("lite") build, which is built from `src/frontend`

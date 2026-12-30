@@ -217,6 +217,9 @@ export interface FocusRequest {
    *  so blinking would draw attention to the *previous* subject rather than
    *  the part being previewed. */
   blink?: boolean;
+  /** Only bring one of these pins into sight: the zoom stays, and nothing
+   *  moves when one is already comfortably visible. `bounds` is not used. */
+  reveal?: ReadonlyArray<{ partIndex: number; pinIndex: number }>;
 }
 
 const emptySelection: SelectionState = {
@@ -2692,6 +2695,31 @@ class BoardStore extends Emitter {
       searchSelectionActive: true,
     });
     this._focusRequest = { partIndex, bounds: part.bounds };
+    this._recordNav(tab, nav?.cause ?? 'click', nav);
+    this.notify();
+  }
+
+  /** Select a pin and bring it into sight without changing the zoom: its side
+   *  is shown, and the view moves only when the pin is outside it. */
+  showPin(partIndex: number, pinIndex: number | null, nav?: NavOpts) {
+    const tab = this.activeTab;
+    const part = tab ? viewPart(tab, partIndex) : undefined;
+    if (!tab?.board || !part) return;
+    if (!tab.butterfly) {
+      if (part.side === 'top' && !tab.showTop) this.updateActiveTab({ showTop: true, showBottom: false });
+      else if (part.side === 'bottom' && !tab.showBottom) this.updateActiveTab({ showTop: false, showBottom: true });
+    }
+    this._focusRequest = { partIndex, bounds: part.bounds, blink: false, reveal: pinIndex === null ? part.pins.map((_, i) => ({ partIndex, pinIndex: i })) : [{ partIndex, pinIndex }] };
+    if (pinIndex === null) this.selectPart(partIndex, nav); else this.selectPin(partIndex, pinIndex, nav);
+  }
+
+  /** The same for a net: moves only when none of its pins is in sight. */
+  showNet(name: string, nav?: NavOpts) {
+    const tab = this.activeTab;
+    const pins = tab?.board?.nets.get(name)?.pinIndices;
+    if (!tab || !pins?.length) return;
+    this._focusRequest = { partIndex: null, bounds: { minX: 0, minY: 0, maxX: 0, maxY: 0 }, blink: false, reveal: pins };
+    this.updateActiveTab({ selection: { partIndex: null, pinIndex: null, highlightedNet: name, adjacentNets: this._resolveAdjacentNets(name) }, searchSelectionActive: false });
     this._recordNav(tab, nav?.cause ?? 'click', nav);
     this.notify();
   }

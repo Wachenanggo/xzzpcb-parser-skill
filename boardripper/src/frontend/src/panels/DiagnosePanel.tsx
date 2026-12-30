@@ -11,9 +11,10 @@ import type { Part } from '../parsers/types';
 import { fileInputRefs } from '../store/file-inputs';
 import { isNoConnect } from '../sequencer/board-model';
 import { caseStore, useCaseStore } from '../sequencer/case-store';
+import { EMPTY_FORM, readingStore, useReadingStore } from '../sequencer/reading-store';
 import { InspectTab } from './diagnose/InspectTab';
 import { TraceTab } from './diagnose/TraceTab';
-import { EMPTY_FORM, MeasureTab } from './diagnose/MeasureTab';
+import { MeasureTab } from './diagnose/MeasureTab';
 import { AssistTab } from './diagnose/AssistTab';
 import { ChargingTab } from './diagnose/ChargingTab';
 import { CasesTab } from './diagnose/CasesTab';
@@ -58,7 +59,7 @@ export function DiagnosePanel() {
   const tab = simple ? 'measure' : picked;
   const [open, setOpen] = useState(false);
   const more = open || MORE.some(([id]) => id === tab);
-  const [form, setForm] = useState(EMPTY_FORM);
+  const { open: reading } = useReadingStore();
   const pin = board && selection.partIndex != null && selection.pinIndex != null ? board.parts[selection.partIndex]?.pins[selection.pinIndex] : null;
   const part = board && selection.partIndex != null ? board.parts[selection.partIndex] : null;
   const raw = pin ? pin.net : selection.highlightedNet;
@@ -87,11 +88,11 @@ export function DiagnosePanel() {
           <button type="button" className="dx-btn dx-btn-main dx-big" onClick={() => fileInputRefs.board?.click()}>Choose file</button>
           <p className="dx-notes">It stays on this device.</p>
         </div>}
-        {simple && part && !pin ? <PinPicker part={part} onPick={i => boardStore.selectPin(partIndex!, i)} />
+        {simple && reading ? null : simple && part && !pin ? <PinPicker part={part} onPick={i => boardStore.selectPin(partIndex!, i)} />
           : simple && board && !pin && !net ? <h3 className="dx-title" data-testid="dx-tap">Tap the pin you are measuring</h3> : null}
         {board && tab !== 'cases' && tab !== 'charging' && <FindBox board={board} />}
         {tab === 'cases' ? <CasesTab board={board} fileName={fileName} />
-          : simple && !board ? null : tab === 'measure' ? <MeasureTab simple={simple} board={board} partIndex={partIndex} pinIndex={pinIndex} net={net} form={form} setForm={setForm} />
+          : simple && !board ? null : tab === 'measure' ? <MeasureTab simple={simple} board={board} partIndex={partIndex} pinIndex={pinIndex} net={net} fileName={fileName} />
             : !board ? <Empty>Open a board file to start.</Empty>
               : tab === 'inspect' ? <InspectTab key={key} board={board} partIndex={partIndex} pinIndex={pinIndex} net={net} />
                 : tab === 'trace' ? <TraceTab board={board} net={net} />
@@ -99,7 +100,7 @@ export function DiagnosePanel() {
                     : <AssistTab board={board} fileName={fileName} net={net} onMeasure={t => {
                         boardStore.promotePartOnNet(t.probe.partIndex, t.probe.pinIndex);
                         // Unpowered safety is never ticked for the technician.
-                        setForm({ ...EMPTY_FORM, kind: t.kind, mode: t.meterMode, power: t.powerState === 'isolated_unpowered' ? '' : t.powerState, ground: t.ground ? `${t.ground.refdes}.${t.ground.pin} (${t.ground.net})` : '' });
+                        readingStore.prefill({ ...EMPTY_FORM, kind: t.kind, mode: t.meterMode, power: t.powerState === 'isolated_unpowered' ? '' : t.powerState, ground: t.ground ? `${t.ground.refdes}.${t.ground.pin} (${t.ground.net})` : '' });
                         setTab('measure');
                       }} />}
         {link && <button type="button" className="dx-link dx-tools" data-testid="dx-full" onClick={() => caseStore.setFull(simple)}>{simple ? 'Show all tools' : 'Show only what I need'}</button>}
